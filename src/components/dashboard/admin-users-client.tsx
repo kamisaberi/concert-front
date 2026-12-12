@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import Image from 'next/image';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
@@ -22,6 +22,8 @@ import {StatusPill} from '@/components/dashboard/dashboard-ui';
 import {adminUsers as seedUsers} from '@/data/dashboard';
 import {formatDate, formatNumber, pick} from '@/lib/format';
 import {cn} from '@/lib/cn';
+import {accessToken, apiFetchAuthed} from '@/lib/api';
+import {splitDateTime} from '@/lib/api-adapters';
 import type {AppLocale} from '@/i18n/routing';
 
 type Role = 'customer' | 'organizer' | 'support' | 'admin';
@@ -60,6 +62,47 @@ const roleTone: Record<Role, string> = {
   admin: 'bg-indigo-500/10 text-indigo-600',
 };
 
+function mapApiUser(raw: Record<string, any>): UserRow {
+  const apiRole = String(raw.role ?? 'customer');
+  const role: Role =
+    apiRole === 'admin'
+      ? 'admin'
+      : apiRole === 'organizer'
+        ? 'organizer'
+        : apiRole === 'gate_staff' || apiRole === 'support'
+          ? 'support'
+          : 'customer';
+  const fullName = String(raw.full_name ?? '').trim();
+  const name = fullName || String(raw.email ?? '') || `User ${raw.id}`;
+  return {
+    id: String(raw.id),
+    name: {fa: name, en: name},
+    email: String(raw.email ?? '—'),
+    mobile: String(raw.phone ?? '—'),
+    role,
+    status: raw.is_active === false ? 'suspended' : 'active',
+    orders: 0,
+    joined: raw.created_at ? splitDateTime(raw.created_at).date : '',
+    lastActive: null,
+    avatar: raw.avatar_url ?? null,
+  };
+}
+
+async function fetchAdminUsers(): Promise<UserRow[]> {
+  const rows: UserRow[] = [];
+  let page = 1;
+  for (let guard = 0; guard < 20; guard += 1) {
+    const data = await apiFetchAuthed<{
+      items: Record<string, any>[];
+      pagination: {total_pages: number};
+    }>(`/admin/users?page=${page}&limit=50`);
+    rows.push(...(data.items ?? []).map(mapApiUser));
+    if (page >= (data.pagination?.total_pages ?? 1)) break;
+    page += 1;
+  }
+  return rows;
+}
+
 export function AdminUsersClient() {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('Admin');
@@ -73,6 +116,21 @@ export function AdminUsersClient() {
   const [invite, setInvite] = useState({name: '', email: '', role: 'organizer' as Role});
   const [inviteError, setInviteError] = useState('');
 
+  useEffect(() => {
+    if (!accessToken()) return;
+    let cancelled = false;
+    void fetchAdminUsers()
+      .then((rows) => {
+        if (!cancelled) setUsers(rows);
+      })
+      .catch(() => {
+        // Keep the bundled demo rows when the admin API is unavailable.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return users.filter((user) => {
@@ -85,19 +143,52 @@ export function AdminUsersClient() {
     });
   }, [users, search, roleFilter, statusFilter]);
 
-  function updateRole(id: string, role: Role) {
+  async function updateRole(id: string, role: Role) {
+    const previous = users.find((user) => user.id === id);
     setUsers((current) => current.map((user) => (user.id === id ? {...user, role} : user)));
-    toast.success(t('roleUpdated'));
+    if (!accessToken()) {
+      toast.success(t('roleUpdated'));
+      return;
+    }
+    try {
+      await apiFetchAuthed(`/admin/users/${id}/role`, {
+        method: 'PATCH',
+        body: {role: role === 'support' ? 'gate_staff' : role},
+      });
+      toast.success(t('roleUpdated'));
+    } catch {
+      if (previous) {
+        setUsers((current) => current.map((user) => (user.id === id ? previous : user)));
+      }
+      toast.error(isFa ? 'تغییر نقش انجام نشد.' : 'Could not update the role.');
+    }
   }
 
-  function toggleStatus(user: UserRow) {
+  async function toggleStatus(user: UserRow) {
     const next: UserStatus = user.status === 'suspended' ? 'active' : 'suspended';
     setUsers((current) => current.map((item) => (item.id === user.id ? {...item, status: next} : item)));
-    toast.success(
-      next === 'suspended'
-        ? isFa ? 'حساب کاربر تعلیق شد.' : 'User account suspended.'
-        : isFa ? 'حساب کاربر بازگردانی شد.' : 'User account restored.',
-    );
+    if (!accessToken()) {
+      toast.success(
+        next === 'suspended'
+          ? isFa ? 'حساب کاربر تعلیق شد.' : 'User account suspended.'
+          : isFa ? 'حساب کاربر بازگردانی شد.' : 'User account restored.',
+      );
+      return;
+    }
+    try {
+      await apiFetchAuthed(`/admin/users/${user.id}/role`, {
+        method: 'PATCH',
+        body: {is_active: next === 'active'},
+      });
+      toast.success(
+        next === 'suspended'
+          ? isFa ? 'حساب کاربر تعلیق شد.' : 'User account suspended.'
+          : isFa ? 'حساب کاربر بازگردانی شد.' : 'User account restored.',
+      );
+    } catch {
+      setUsers((current) => current.map((item) => (item.id === user.id ? user : item)));
+      toast.error(isFa ? 'تغییر وضعیت انجام نشد.' : 'Could not update the account status.');
+    }
   }
 
   function sendInvite() {

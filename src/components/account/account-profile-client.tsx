@@ -457,7 +457,7 @@ export function AccountProfileClient() {
               <Sparkles className="size-4 text-amber-300/60" />
             </div>
             <p className="mt-3 font-display text-2xl font-bold text-ink">
-              {formatNumber(demoUser.points, locale)}
+              {formatNumber(authUser?.points ?? demoUser.points, locale)}
             </p>
             <p className="mt-0.5 text-[9px] text-muted">{t('points')}</p>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/20">

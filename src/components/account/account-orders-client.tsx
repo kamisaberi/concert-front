@@ -85,7 +85,7 @@ export function AccountOrdersClient() {
     setHasToken(true);
     setApiLoading(true);
     let cancelled = false;
-    void fetchMyOrders(100)
+    void fetchMyOrders(50)
       .then((data) => {
         if (!cancelled) setApiOrders(data.items);
       })

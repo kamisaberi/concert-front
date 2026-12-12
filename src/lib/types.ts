@@ -174,6 +174,7 @@ export interface OrganizerEvent {
 
 export interface AdminOrder {
   id: string;
+  apiId?: number;
   customer: LocalizedText;
   mobile: string;
   event: LocalizedText;

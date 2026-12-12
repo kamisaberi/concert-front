@@ -83,7 +83,7 @@ export function mapOrderStatus(status: string): StoredOrder['status'] {
   return 'failed';
 }
 
-export function fetchMyOrders(limit = 60, status?: string): Promise<Paginated<ApiOrder>> {
+export function fetchMyOrders(limit = 50, status?: string): Promise<Paginated<ApiOrder>> {
   const query = new URLSearchParams({limit: String(limit)});
   if (status) query.set('status', status);
   return apiFetchAuthed<Paginated<ApiOrder>>(`/orders/me?${query.toString()}`);

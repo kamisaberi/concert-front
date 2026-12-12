@@ -84,7 +84,10 @@ export function AccountSidebar() {
             {t('goldMember')}
           </span>
           <span className="font-mono text-[9px] text-amber-200/70">
-            {new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US').format(demoUser.points)} {isFa ? 'امتیاز' : 'pts'}
+            {new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US').format(
+              user?.points ?? demoUser.points,
+            )}{' '}
+            {isFa ? 'امتیاز' : 'pts'}
           </span>
         </div>
       </div>

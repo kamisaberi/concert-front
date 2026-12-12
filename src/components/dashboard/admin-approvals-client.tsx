@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import Image from 'next/image';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
@@ -20,11 +20,61 @@ import {StatusPill} from '@/components/dashboard/dashboard-ui';
 import {approvalEvents, approvalPartners} from '@/data/dashboard';
 import {formatDate, formatNumber, pick} from '@/lib/format';
 import {cn} from '@/lib/cn';
+import {accessToken, apiFetchAuthed} from '@/lib/api';
+import {splitDateTime, text} from '@/lib/api-adapters';
 import type {AppLocale} from '@/i18n/routing';
 
 type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 type StatusMap = Record<string, ApprovalStatus>;
 type Filter = 'pending' | 'approved' | 'rejected';
+type ApprovalEventRow = (typeof approvalEvents)[number];
+type ApprovalPartnerRow = (typeof approvalPartners)[number];
+
+const categoryLabels: Record<string, {fa: string; en: string}> = {
+  concert: {fa: 'کنسرت', en: 'Concert'},
+  theater: {fa: 'تئاتر', en: 'Theater'},
+  comedy: {fa: 'کمدی', en: 'Comedy'},
+  cinema: {fa: 'سینما', en: 'Cinema'},
+  festival: {fa: 'جشنواره', en: 'Festival'},
+  celebrity: {fa: 'سلبریتی', en: 'Celebrity'},
+};
+
+function mapApiApprovalEvent(raw: Record<string, any>): ApprovalEventRow {
+  const city = String(raw.city ?? '');
+  return {
+    id: String(raw.id),
+    title: text(raw.title),
+    organizer: raw.organizer_name
+      ? text(raw.organizer_name)
+      : {fa: '', en: ''},
+    venue: raw.venue ? text(raw.venue) : {fa: '', en: ''},
+    city: (city || 'tehran') as ApprovalEventRow['city'],
+    date: splitDateTime(raw.start_date).date,
+    submitted: String(raw.submitted_at ?? raw.start_date ?? ''),
+    image: raw.image || '/images/poster-show.jpg',
+    category: categoryLabels[String(raw.category)] ?? text(raw.category),
+    capacity: Number(raw.capacity ?? 0),
+    note: text(raw.description),
+  };
+}
+
+function mapApiApprovalPartner(raw: Record<string, any>): ApprovalPartnerRow {
+  const company = text(raw.organization_name);
+  const contact = raw.user?.full_name ? String(raw.user.full_name) : company.en;
+  return {
+    id: String(raw.id),
+    company,
+    contact: {fa: contact, en: contact},
+    type: raw.sample_event_type
+      ? text(raw.sample_event_type)
+      : {fa: 'برگزارکننده', en: 'Organizer'},
+    city: {fa: '—', en: '—'},
+    events: 0,
+    submitted: String(raw.created_at ?? ''),
+    phone: String(raw.contact_phone ?? '—'),
+    email: String(raw.user?.email ?? '—'),
+  };
+}
 
 export function AdminApprovalsClient() {
   const locale = useLocale() as AppLocale;
@@ -38,6 +88,37 @@ export function AdminApprovalsClient() {
   const [dialog, setDialog] = useState<{kind: 'approve' | 'reject'; id: string; type: 'event' | 'partner'} | null>(null);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState(false);
+  const [liveEvents, setLiveEvents] = useState<ApprovalEventRow[] | null>(null);
+  const [livePartners, setLivePartners] = useState<ApprovalPartnerRow[] | null>(null);
+
+  const approvalEventRows = liveEvents ?? approvalEvents;
+  const approvalPartnerRows = livePartners ?? approvalPartners;
+
+  useEffect(() => {
+    if (!accessToken()) return;
+    let cancelled = false;
+    void Promise.allSettled([
+      apiFetchAuthed<{items: Record<string, any>[]}>(
+        '/admin/approvals/events?status=pending',
+      ),
+      apiFetchAuthed<{items: Record<string, any>[]}>(
+        '/admin/approvals/organizers?status=pending',
+      ),
+    ]).then(([eventsResult, partnersResult]) => {
+      if (cancelled) return;
+      if (eventsResult.status === 'fulfilled') {
+        setLiveEvents((eventsResult.value.items ?? []).map(mapApiApprovalEvent));
+      }
+      if (partnersResult.status === 'fulfilled') {
+        setLivePartners(
+          (partnersResult.value.items ?? []).map(mapApiApprovalPartner),
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const statuses = tab === 'events' ? eventStatus : partnerStatus;
   const setStatuses = tab === 'events' ? setEventStatus : setPartnerStatus;
@@ -47,17 +128,20 @@ export function AdminApprovalsClient() {
   }
 
   const counts = useMemo(() => {
-    const all = [...approvalEvents.map((item) => item.id), ...approvalPartners.map((item) => item.id)];
+    const all = [
+      ...approvalEventRows.map((item) => item.id),
+      ...approvalPartnerRows.map((item) => item.id),
+    ];
     const values = {...eventStatus, ...partnerStatus};
     return {
       pending: all.filter((id) => (values[id] ?? 'pending') === 'pending').length,
       approved: all.filter((id) => values[id] === 'approved').length,
       rejected: all.filter((id) => values[id] === 'rejected').length,
     };
-  }, [eventStatus, partnerStatus]);
+  }, [approvalEventRows, approvalPartnerRows, eventStatus, partnerStatus]);
 
-  const events = approvalEvents.filter((event) => (eventStatus[event.id] ?? 'pending') === filter);
-  const partners = approvalPartners.filter((partner) => (partnerStatus[partner.id] ?? 'pending') === filter);
+  const events = approvalEventRows.filter((event) => (eventStatus[event.id] ?? 'pending') === filter);
+  const partners = approvalPartnerRows.filter((partner) => (partnerStatus[partner.id] ?? 'pending') === filter);
 
   function closeDialog() {
     setDialog(null);
@@ -65,23 +149,57 @@ export function AdminApprovalsClient() {
     setReasonError(false);
   }
 
-  function confirm() {
+  async function confirm() {
     if (!dialog) return;
     if (dialog.kind === 'reject' && !reason.trim()) {
       setReasonError(true);
       return;
     }
-    const updater = dialog.type === 'event' ? setEventStatus : setPartnerStatus;
-    updater((current) => ({...current, [dialog.id]: dialog.kind === 'approve' ? 'approved' : 'rejected'}));
-    toast.success(dialog.kind === 'approve' ? t('confirmedApprove') : t('confirmedReject'));
+    const target = dialog;
+    if (accessToken()) {
+      try {
+        if (target.type === 'event') {
+          await apiFetchAuthed(`/admin/approvals/events/${target.id}`, {
+            method: 'PATCH',
+            body: {
+              decision: target.kind === 'approve' ? 'approve' : 'reject',
+              rejection_reason: target.kind === 'reject' ? reason.trim() : null,
+            },
+          });
+        } else {
+          await apiFetchAuthed(`/admin/approvals/organizers/${target.id}`, {
+            method: 'PATCH',
+            body: {
+              decision: target.kind === 'approve' ? 'approve' : 'reject',
+              admin_note: reason.trim() || null,
+            },
+          });
+        }
+      } catch {
+        toast.error(
+          isFa
+            ? 'ثبت تصمیم انجام نشد. دوباره تلاش کنید.'
+            : 'Could not save the decision. Please try again.',
+        );
+        return;
+      }
+    }
+    const updater = target.type === 'event' ? setEventStatus : setPartnerStatus;
+    updater((current) => ({
+      ...current,
+      [target.id]: target.kind === 'approve' ? 'approved' : 'rejected',
+    }));
+    toast.success(
+      target.kind === 'approve' ? t('confirmedApprove') : t('confirmedReject'),
+    );
     closeDialog();
   }
 
   const dialogTitle = dialog?.kind === 'approve' ? t('approveTitle') : dialog?.kind === 'reject' ? t('rejectTitle') : '';
   const currentItem = dialog
     ? dialog.type === 'event'
-      ? approvalEvents.find((item) => item.id === dialog.id)
-      : approvalPartners.find((item) => item.id === dialog.id)
+      ? approvalEventRows.find((item) => item.id === dialog.id)
+      : approvalPartnerRows.find((item) => item.id === dialog.id)
     : undefined;
 
   return (
@@ -103,8 +221,8 @@ export function AdminApprovalsClient() {
         <div className="flex flex-col gap-2 border-b border-line p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1">
             {[
-              {key: 'events' as const, label: t('eventsTab'), icon: CalendarDays, count: approvalEvents.length},
-              {key: 'partners' as const, label: t('partnersTab'), icon: Building2, count: approvalPartners.length},
+              {key: 'events' as const, label: t('eventsTab'), icon: CalendarDays, count: approvalEventRows.length},
+              {key: 'partners' as const, label: t('partnersTab'), icon: Building2, count: approvalPartnerRows.length},
             ].map((item) => {
               const Icon = item.icon;
               return (

@@ -53,6 +53,13 @@ const STATUS_MAP: Record<string, EventItem['status']> = {
   past: 'past',
 };
 
+const MODE_MAP: Record<string, EventItem['mode']> = {
+  seated: 'seated',
+  non_seated: 'general',
+  general: 'general',
+  hybrid: 'hybrid',
+};
+
 function mapShowtime(showtime: Json): Showtime {
   const {date, time} = splitDateTime(showtime.start_at);
   const available = (showtime.inventory ?? []).reduce(
@@ -117,7 +124,7 @@ export function mapEvent(raw: Json): EventItem {
     banner: raw.banner || raw.image || FALLBACK_BANNER,
     rating: Number(raw.rating ?? 0),
     reviewCount: Number(raw.review_count ?? 0),
-    mode: raw.mode ?? 'seated',
+    mode: MODE_MAP[raw.mode] ?? 'seated',
     status: STATUS_MAP[raw.status] ?? 'on-sale',
     tiers,
     showtimes,

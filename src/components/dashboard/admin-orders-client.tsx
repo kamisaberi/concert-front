@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   ArrowDownRight,
@@ -21,6 +21,8 @@ import {StatusPill} from '@/components/dashboard/dashboard-ui';
 import {adminOrders as seedOrders} from '@/data/dashboard';
 import {formatDate, formatNumber, formatTime, formatToman, pick, toEnglishDigits} from '@/lib/format';
 import {cn} from '@/lib/cn';
+import {accessToken, apiFetchAuthed} from '@/lib/api';
+import {text} from '@/lib/api-adapters';
 import type {AppLocale} from '@/i18n/routing';
 import type {AdminOrder} from '@/lib/types';
 
@@ -32,6 +34,49 @@ const statusLabels: Record<OrderStatus, string> = {
   refunded: 'statusRefunded',
   failed: 'statusFailed',
 };
+
+function mapApiAdminOrder(raw: Record<string, any>): AdminOrder {
+  const status: OrderStatus =
+    raw.status === 'paid' ||
+    raw.status === 'pending' ||
+    raw.status === 'refunded' ||
+    raw.status === 'failed'
+      ? raw.status
+      : 'pending';
+  const customer = String(raw.attendee?.full_name ?? '').trim();
+  const ticketCount = Number(raw.ticket_count ?? 0);
+  return {
+    id: String(raw.order_id ?? raw.id),
+    apiId: Number(raw.id),
+    customer: {fa: customer, en: customer},
+    mobile: String(raw.attendee?.phone ?? '—'),
+    event: raw.event_title ? text(raw.event_title) : {fa: '', en: ''},
+    amount: Number(raw.total_paid_toman ?? raw.total_toman ?? 0),
+    date: String(raw.created_at ?? raw.date ?? ''),
+    status,
+    paymentRef: String(raw.shaparak_ref_id ?? '—'),
+    method: {fa: 'شاپرک — پرداخت آنلاین', en: 'Shaparak — online payment'},
+    seats: {
+      fa: ticketCount > 0 ? `${ticketCount} بلیت` : '—',
+      en: ticketCount > 0 ? `${ticketCount} tickets` : '—',
+    },
+  };
+}
+
+async function fetchAdminOrders(): Promise<AdminOrder[]> {
+  const orders: AdminOrder[] = [];
+  let page = 1;
+  for (let guard = 0; guard < 10; guard += 1) {
+    const data = await apiFetchAuthed<{
+      items: Record<string, any>[];
+      pagination: {total_pages: number};
+    }>(`/admin/orders?page=${page}&limit=100`);
+    orders.push(...(data.items ?? []).map(mapApiAdminOrder));
+    if (page >= (data.pagination?.total_pages ?? 1)) break;
+    page += 1;
+  }
+  return orders;
+}
 
 export function AdminOrdersClient() {
   const locale = useLocale() as AppLocale;
@@ -47,6 +92,21 @@ export function AdminOrdersClient() {
   const [refundAmount, setRefundAmount] = useState('');
   const [refundReason, setRefundReason] = useState('');
   const [refundError, setRefundError] = useState('');
+
+  useEffect(() => {
+    if (!accessToken()) return;
+    let cancelled = false;
+    void fetchAdminOrders()
+      .then((rows) => {
+        if (!cancelled) setOrders(rows);
+      })
+      .catch(() => {
+        // Keep demo orders when the admin API is unavailable.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -70,7 +130,7 @@ export function AdminOrdersClient() {
     setRefundError('');
   }
 
-  function submitRefund() {
+  async function submitRefund() {
     if (!refundOrder) return;
     const value = Number(toEnglishDigits(refundAmount.replaceAll(',', '')));
     if (!value || value <= 0 || value > refundOrder.amount) {
@@ -85,14 +145,34 @@ export function AdminOrdersClient() {
       setRefundError(t('reasonRequired'));
       return;
     }
+    const snapshot = orders;
+    const target = refundOrder;
     setOrders((current) =>
       current.map((order) =>
-        order.id === refundOrder.id
+        order.id === target.id
           ? {...order, status: 'refunded' as const, amount: refundMode === 'full' ? order.amount : order.amount - value}
           : order,
       ),
     );
     setRefundOrder(null);
+
+    if (accessToken() && target.apiId) {
+      try {
+        await apiFetchAuthed(`/admin/orders/${target.apiId}/refund`, {
+          method: 'POST',
+          body: {
+            refund_reason: refundReason.trim(),
+            refund_type: refundMode,
+            ...(refundMode === 'partial' ? {amount_toman: value} : {}),
+          },
+        });
+      } catch {
+        setOrders(snapshot);
+        toast.error(isFa ? 'بازپرداخت انجام نشد.' : 'The refund could not be processed.');
+        return;
+      }
+    }
+
     toast.success(t('refundSuccess'), {description: t('refundSuccessText')});
   }
 

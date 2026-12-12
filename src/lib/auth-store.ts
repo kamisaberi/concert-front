@@ -13,6 +13,7 @@ export interface AuthUser {
   createdAt: number;
   id?: number;
   role?: string;
+  points?: number;
 }
 
 /**
@@ -34,6 +35,7 @@ export function mapApiUser(user: ApiUser): AuthUser {
     createdAt: Number.isFinite(createdAt) ? createdAt : Date.now(),
     id: user.id,
     role: user.role,
+    points: user.points,
   };
 }
 

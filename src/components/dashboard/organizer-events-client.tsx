@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import Image from 'next/image';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
@@ -23,6 +23,8 @@ import {ProgressBar, StatusPill} from '@/components/dashboard/dashboard-ui';
 import {organizerEvents} from '@/data/dashboard';
 import {formatDate, formatNumber, formatToman, pick} from '@/lib/format';
 import {cn} from '@/lib/cn';
+import {accessToken, apiFetchAuthed} from '@/lib/api';
+import {splitDateTime, text} from '@/lib/api-adapters';
 import type {OrganizerEvent} from '@/lib/types';
 import type {AppLocale} from '@/i18n/routing';
 
@@ -44,36 +46,102 @@ const statusLabel: Record<OrganizerEvent['status'], {fa: string; en: string}> = 
   ended: {fa: 'پایان‌یافته', en: 'Ended'},
 };
 
+function mapApiOrganizerEvent(raw: Record<string, any>): OrganizerEvent {
+  const approval = String(raw.approval_status ?? '');
+  const rawStatus = String(raw.status ?? '');
+  const ended =
+    rawStatus === 'past' ||
+    rawStatus === 'ended' ||
+    (raw.date ? new Date(raw.date).getTime() < Date.now() : false);
+  const status: OrganizerEvent['status'] = ended
+    ? 'ended'
+    : approval === 'pending'
+      ? 'pending'
+      : approval === 'draft' || approval === 'rejected'
+        ? 'draft'
+        : 'live';
+
+  return {
+    id: String(raw.id),
+    slug: String(raw.slug ?? ''),
+    title: text(raw.title),
+    image: raw.image || '/images/poster-show.jpg',
+    date: splitDateTime(raw.date).date,
+    venue: raw.venue?.name
+      ? text(raw.venue.name)
+      : {fa: '', en: ''},
+    city: (raw.city ?? 'tehran') as OrganizerEvent['city'],
+    status,
+    sold: Number(raw.sold ?? raw.availability?.sold ?? 0),
+    capacity: Number(raw.availability?.total ?? raw.capacity ?? 0),
+    gross: Number(raw.gross_toman ?? 0),
+    tiers: Number(raw.tiers_count ?? raw.tiers?.length ?? 0),
+  };
+}
+
+async function fetchOrganizerEvents(): Promise<OrganizerEvent[]> {
+  const items: Record<string, any>[] = [];
+  let page = 1;
+  for (let guard = 0; guard < 10; guard += 1) {
+    const data = await apiFetchAuthed<{
+      items: Record<string, any>[];
+      pagination: {total_pages: number};
+    }>(`/organizer/events?page=${page}`);
+    items.push(...(data.items ?? []));
+    if (page >= (data.pagination?.total_pages ?? 1)) break;
+    page += 1;
+  }
+  return items.map(mapApiOrganizerEvent);
+}
+
 export function OrganizerEventsClient() {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('Organizer');
   const isFa = locale === 'fa';
   const [tab, setTab] = useState<Tab>('all');
   const [search, setSearch] = useState('');
+  const [liveEvents, setLiveEvents] = useState<OrganizerEvent[] | null>(null);
 
-  const counts = useMemo(() => {
-    return {
-      all: organizerEvents.length,
-      live: organizerEvents.filter((event) => event.status === 'live').length,
-      draft: organizerEvents.filter((event) => event.status === 'draft').length,
-      pending: organizerEvents.filter((event) => event.status === 'pending').length,
-      ended: organizerEvents.filter((event) => event.status === 'ended').length,
+  useEffect(() => {
+    if (!accessToken()) return;
+    let cancelled = false;
+    void fetchOrganizerEvents()
+      .then((items) => {
+        if (!cancelled) setLiveEvents(items);
+      })
+      .catch(() => {
+        if (!cancelled) setLiveEvents(null);
+      });
+    return () => {
+      cancelled = true;
     };
   }, []);
 
+  const events = liveEvents ?? organizerEvents;
+
+  const counts = useMemo(() => {
+    return {
+      all: events.length,
+      live: events.filter((event) => event.status === 'live').length,
+      draft: events.filter((event) => event.status === 'draft').length,
+      pending: events.filter((event) => event.status === 'pending').length,
+      ended: events.filter((event) => event.status === 'ended').length,
+    };
+  }, [events]);
+
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return organizerEvents.filter((event) => {
+    return events.filter((event) => {
       if (tab !== 'all' && event.status !== tab) return false;
       if (!query) return true;
       return `${event.title.fa} ${event.title.en} ${event.venue.fa} ${event.venue.en}`
         .toLowerCase()
         .includes(query);
     });
-  }, [tab, search]);
+  }, [events, tab, search]);
 
-  const totalSold = organizerEvents.reduce((sum, event) => sum + event.sold, 0);
-  const totalGross = organizerEvents.reduce((sum, event) => sum + event.gross, 0);
+  const totalSold = events.reduce((sum, event) => sum + event.sold, 0);
+  const totalGross = events.reduce((sum, event) => sum + event.gross, 0);
 
   function archiveEvent(event: OrganizerEvent) {
     toast.success(
@@ -96,7 +164,7 @@ export function OrganizerEventsClient() {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <div className="rounded-xl border border-line bg-surface p-3.5">
           <p className="text-[8px] text-muted-2">{isFa ? 'کل رویدادها' : 'Total events'}</p>
-          <p className="mt-1.5 font-display text-lg font-bold text-ink">{formatNumber(organizerEvents.length, locale)}</p>
+          <p className="mt-1.5 font-display text-lg font-bold text-ink">{formatNumber(events.length, locale)}</p>
           <p className="mt-0.5 text-[8px] text-muted-2">
             {isFa
               ? `${formatNumber(counts.live, locale)} فعال · ${formatNumber(counts.pending, locale)} در انتظار`
@@ -119,11 +187,13 @@ export function OrganizerEventsClient() {
         <div className="rounded-xl border border-line bg-surface p-3.5">
           <p className="text-[8px] text-muted-2">{isFa ? 'ظرفیت کل' : 'Total capacity'}</p>
           <p className="mt-1.5 font-display text-lg font-bold text-ink">
-            {formatNumber(organizerEvents.reduce((sum, event) => sum + event.capacity, 0), locale)}
+            {formatNumber(events.reduce((sum, event) => sum + event.capacity, 0), locale)}
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-[8px] text-muted-2">
             <Users className="size-2.5" />
-            {isFa ? 'صندلی در ۶ نمایش' : 'seats across 6 shows'}
+            {isFa
+              ? `صندلی در ${formatNumber(events.length, locale)} نمایش`
+              : `seats across ${events.length} shows`}
           </p>
         </div>
       </div>

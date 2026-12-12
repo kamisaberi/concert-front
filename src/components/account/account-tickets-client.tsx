@@ -126,7 +126,7 @@ export function AccountTicketsClient() {
     setHasToken(true);
     setApiLoading(true);
     let cancelled = false;
-    void Promise.all([fetchMyTickets('all'), fetchMyOrders(100)])
+    void Promise.all([fetchMyTickets('all'), fetchMyOrders(50)])
       .then(([ticketData, orderData]) => {
         if (cancelled) return;
         setApiTickets(ticketData.items);
