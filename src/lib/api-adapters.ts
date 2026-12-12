@@ -39,7 +39,7 @@ export function listText(value: unknown): LocalizedList {
   return {fa: [], en: []};
 }
 
-function splitDateTime(iso?: string | null): {date: string; time: string} {
+export function splitDateTime(iso?: string | null): {date: string; time: string} {
   if (!iso) return {date: '', time: ''};
   const date = iso.slice(0, 10);
   const time = iso.slice(11, 16);

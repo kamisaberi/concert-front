@@ -75,6 +75,18 @@ export async function loadEvent(slug: string): Promise<EventItem | undefined> {
   }
 }
 
+export async function loadAvailability(
+  showtimeId: string,
+): Promise<import('@/lib/booking-api').ApiAvailability | null> {
+  try {
+    return await apiFetch(`/booking/showtimes/${showtimeId}/availability`, {
+      cache: 'no-store',
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function loadVenues(): Promise<Venue[]> {
   try {
     const data = await apiFetch<{items: any[]}>(`/public/venues?limit=60`, {
@@ -97,6 +109,24 @@ export async function loadVenue(slug: string): Promise<Venue | undefined> {
   }
 }
 
+export async function loadVenueDetail(
+  slug: string,
+): Promise<{venue: Venue; events: EventItem[]} | undefined> {
+  try {
+    const data = await apiFetch<any>(`/public/venues/${slug}`, {
+      revalidate: DETAIL_REVALIDATE,
+    });
+    return {
+      venue: mapVenue(data),
+      events: (data.upcoming_events ?? []).map(mapEvent),
+    };
+  } catch {
+    const venue = local.getVenue(slug);
+    if (!venue) return undefined;
+    return {venue, events: local.getEventsByVenue(slug)};
+  }
+}
+
 export async function loadArtists(): Promise<Artist[]> {
   try {
     const data = await apiFetch<{items: any[]}>(`/public/artists?limit=60`, {
@@ -116,6 +146,24 @@ export async function loadArtist(slug: string): Promise<Artist | undefined> {
     return mapArtist(data);
   } catch {
     return local.getArtist(slug);
+  }
+}
+
+export async function loadArtistDetail(
+  slug: string,
+): Promise<{artist: Artist; events: EventItem[]} | undefined> {
+  try {
+    const data = await apiFetch<any>(`/public/artists/${slug}`, {
+      revalidate: DETAIL_REVALIDATE,
+    });
+    return {
+      artist: mapArtist(data),
+      events: (data.upcoming_events ?? []).map(mapEvent),
+    };
+  } catch {
+    const artist = local.getArtist(slug);
+    if (!artist) return undefined;
+    return {artist, events: local.getEventsByArtist(slug)};
   }
 }
 

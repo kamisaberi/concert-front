@@ -57,6 +57,7 @@ export interface ScannerShowtime {
   time: string;
   totalSold: number;
   checkedIn: number;
+  capacity: number;
 }
 
 interface ScanEntry {
@@ -485,7 +486,7 @@ export function ScannerWorkstation({
             </span>
             <span className="badge-base hidden border border-white/10 bg-white/[.04] text-zinc-400 sm:inline-flex">
               <UserRound className="size-3 text-zinc-500" />
-              {pick(scannerStaff.name, locale)}
+              {pick(staffName, locale)}
             </span>
             <button
               type="button"

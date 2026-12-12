@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import Image from 'next/image';
 import * as Dialog from '@radix-ui/react-dialog';
 import {useLocale, useTranslations} from 'next-intl';
@@ -33,6 +33,16 @@ import {
   pick,
 } from '@/lib/format';
 import {useOrderStore} from '@/lib/order-store';
+import {accessToken} from '@/lib/api';
+import {splitDateTime, text} from '@/lib/api-adapters';
+import {
+  fetchMyOrders,
+  fetchMyTickets,
+  splitSeatLabel,
+  type ApiOrder,
+  type ApiTicket,
+} from '@/lib/order-api';
+import type {LocalizedText} from '@/lib/types';
 import type {AppLocale} from '@/i18n/routing';
 
 interface UnifiedTicket {
@@ -40,9 +50,13 @@ interface UnifiedTicket {
   id: string;
   orderId: string;
   eventSlug: string;
+  eventTitle?: LocalizedText;
+  eventImage?: string;
+  eventBanner?: string;
   date: string;
   time: string;
   venueSlug: string;
+  venueName?: LocalizedText;
   section: string;
   row?: string;
   seat?: string;
@@ -102,8 +116,90 @@ export function AccountTicketsClient() {
   const [filter, setFilter] = useState<Filter>('upcoming');
   const [active, setActive] = useState<UnifiedTicket | null>(null);
   const [printTicket, setPrintTicket] = useState<UnifiedTicket | null>(null);
+  const [apiTickets, setApiTickets] = useState<ApiTicket[]>([]);
+  const [apiOrders, setApiOrders] = useState<ApiOrder[]>([]);
+  const [hasToken, setHasToken] = useState(false);
+  const [apiLoading, setApiLoading] = useState(false);
+
+  useEffect(() => {
+    if (!accessToken()) return;
+    setHasToken(true);
+    setApiLoading(true);
+    let cancelled = false;
+    void Promise.all([fetchMyTickets('all'), fetchMyOrders(100)])
+      .then(([ticketData, orderData]) => {
+        if (cancelled) return;
+        setApiTickets(ticketData.items);
+        setApiOrders(orderData.items);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setApiTickets([]);
+          setApiOrders([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setApiLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const tickets = useMemo<UnifiedTicket[]>(() => {
+    if (hasToken) {
+      const ordersById = new Map(apiOrders.map((order) => [order.id, order]));
+      return apiTickets
+        .map((ticket) => {
+          const {date, time} = splitDateTime(ticket.date);
+          const {row, seat} = splitSeatLabel(ticket.seat_label);
+          const order = ordersById.get(ticket.order_id);
+          const eventTitle = ticket.event_title
+            ? text(ticket.event_title)
+            : order?.event_title
+              ? text(order.event_title)
+              : undefined;
+          const venueName = ticket.venue
+            ? text(ticket.venue)
+            : order?.venue
+              ? text(order.venue)
+              : undefined;
+          const past = ticket.date ? new Date(ticket.date).getTime() < Date.now() : false;
+          return {
+            key: `api-${ticket.id}`,
+            id: ticket.ticket_code,
+            orderId: order?.order_id ?? String(ticket.order_id),
+            eventSlug: ticket.event_slug ?? '',
+            eventTitle,
+            eventImage: ticket.event_image ?? undefined,
+            eventBanner: ticket.event_image ?? undefined,
+            date,
+            time,
+            venueSlug: '',
+            venueName,
+            section: ticket.tier_name
+              ? pick(text(ticket.tier_name), locale)
+              : locale === 'fa'
+                ? 'بلیت'
+                : 'Ticket',
+            row,
+            seat,
+            tier: ticket.tier_name
+              ? pick(text(ticket.tier_name), locale)
+              : locale === 'fa'
+                ? 'بلیت'
+                : 'Ticket',
+            status: past ? ('past' as const) : ('upcoming' as const),
+            gate: order?.gate ?? 'A',
+            qrValue: ticket.qr_payload,
+            quantity: 1,
+            purchased: true,
+            total: order ? order.total_toman : undefined,
+          };
+        })
+        .sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
+    }
+
     const demo: UnifiedTicket[] = accountTickets.map((ticket) => ({
       key: ticket.id,
       id: ticket.id,
@@ -131,9 +227,13 @@ export function AccountTicketsClient() {
           id: `${order.id}-${String(index + 1).padStart(2, '0')}`,
           orderId: order.id,
           eventSlug: order.eventSlug,
+          eventTitle: order.eventTitle,
+          eventImage: order.image,
+          eventBanner: order.image,
           date: order.date,
           time: order.time,
           venueSlug: order.venueSlug,
+          venueName: order.venueName,
           section: pick(line.tierName, locale),
           row: line.row,
           seat: line.seat,
@@ -155,7 +255,7 @@ export function AccountTicketsClient() {
       .filter((ticket) => ticket.status !== 'upcoming')
       .sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`));
     return [...upcoming, ...past];
-  }, [locale, storedOrders]);
+  }, [apiOrders, apiTickets, hasToken, locale, storedOrders]);
 
   const filtered = tickets.filter((ticket) =>
     filter === 'all' ? true : filter === 'upcoming' ? ticket.status === 'upcoming' : ticket.status !== 'upcoming',
@@ -169,6 +269,13 @@ export function AccountTicketsClient() {
 
   const activeEvent = active ? getEvent(active.eventSlug) : undefined;
   const activeVenue = active ? getVenue(active.venueSlug) : undefined;
+  const activeTitle =
+    activeEvent?.title ??
+    active?.eventTitle ?? {fa: active?.eventSlug ?? '', en: active?.eventSlug ?? ''};
+  const activeImage = activeEvent?.image ?? active?.eventImage ?? '/images/poster-show.jpg';
+  const activeVenueName =
+    activeVenue?.name ??
+    active?.venueName ?? {fa: active?.venueSlug ?? '', en: active?.venueSlug ?? ''};
 
   function startPrint(ticket: UnifiedTicket) {
     setPrintTicket(ticket);
@@ -232,7 +339,16 @@ export function AccountTicketsClient() {
         </p>
       </div>
 
-      {filtered.length === 0 ? (
+      {apiLoading ? (
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {[0, 1].map((item) => (
+            <div
+              key={item}
+              className="h-64 animate-pulse rounded-2xl border border-line bg-white/[.03]"
+            />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-16 text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-surface-2 text-zinc-600">
             <Ticket className="size-6" />
@@ -246,9 +362,21 @@ export function AccountTicketsClient() {
       ) : (
         <div className="mt-4 grid gap-3 lg:grid-cols-2">
           {filtered.map((ticket) => {
-            const event = getEvent(ticket.eventSlug);
-            const venue = getVenue(ticket.venueSlug);
-            if (!event) return null;
+            const localEvent = getEvent(ticket.eventSlug);
+            const localVenue = getVenue(ticket.venueSlug);
+            const event = localEvent ?? {
+              title: ticket.eventTitle ?? {fa: ticket.eventSlug, en: ticket.eventSlug},
+              image: ticket.eventImage ?? '/images/poster-show.jpg',
+              banner:
+                ticket.eventBanner ??
+                ticket.eventImage ??
+                '/images/poster-show.jpg',
+            };
+            const venueName = localVenue
+              ? pick(localVenue.name, locale)
+              : ticket.venueName
+                ? pick(ticket.venueName, locale)
+                : ticket.venueSlug;
             const past = ticket.status !== 'upcoming';
             return (
               <article
@@ -288,7 +416,7 @@ export function AccountTicketsClient() {
                     <h2 className="truncate text-[12px] font-bold text-ink">{pick(event.title, locale)}</h2>
                     <p className="mt-0.5 flex items-center gap-1 truncate text-[9px] text-muted">
                       <MapPin className="size-2.5 shrink-0" />
-                      {venue ? pick(venue.name, locale) : ticket.venueSlug}
+                      {venueName}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-zinc-300">
                       <span className="flex items-center gap-1">
@@ -328,7 +456,7 @@ export function AccountTicketsClient() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => downloadIcs(ticket, pick(event.title, locale), venue ? pick(venue.name, locale) : ticket.venueSlug)}
+                        onClick={() => downloadIcs(ticket, pick(event.title, locale), venueName)}
                         className="btn-base btn-outline !h-7 !px-2.5 !text-[9px]"
                       >
                         <CalendarPlus className="size-3" />
@@ -381,16 +509,16 @@ export function AccountTicketsClient() {
               </Dialog.Close>
             </div>
 
-            {active && activeEvent && (
+            {active && (
               <div className="mt-4">
                 <div className="flex items-center gap-3">
                   <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg">
-                    <Image src={activeEvent.image} alt={pick(activeEvent.title, locale)} fill className="object-cover" sizes="48px" />
+                    <Image src={activeImage} alt={pick(activeTitle, locale)} fill className="object-cover" sizes="48px" />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-[12px] font-bold text-ink">{pick(activeEvent.title, locale)}</p>
+                    <p className="truncate text-[12px] font-bold text-ink">{pick(activeTitle, locale)}</p>
                     <p className="mt-0.5 truncate text-[9px] text-muted">
-                      {activeVenue ? pick(activeVenue.name, locale) : active.venueSlug}
+                      {pick(activeVenueName, locale)}
                     </p>
                     <p className="mt-1 text-[9px] text-zinc-300">
                       {formatDate(active.date, locale, 'full')} · {formatTime(active.time, locale)}
@@ -436,7 +564,7 @@ export function AccountTicketsClient() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => downloadIcs(active, pick(activeEvent.title, locale), activeVenue ? pick(activeVenue.name, locale) : active.venueSlug)}
+                    onClick={() => downloadIcs(active, pick(activeTitle, locale), pick(activeVenueName, locale))}
                     className="btn-base btn-outline !h-9 !text-[10px]"
                     aria-label={t('addCalendar')}
                   >
@@ -462,9 +590,20 @@ export function AccountTicketsClient() {
       </div>
 
       {printTicket && printTicket.eventSlug ? (() => {
-        const event = getEvent(printTicket.eventSlug);
-        const venue = getVenue(printTicket.venueSlug);
-        if (!event) return null;
+        const localEvent = getEvent(printTicket.eventSlug);
+        const localVenue = getVenue(printTicket.venueSlug);
+        const event = localEvent ?? {
+          title:
+            printTicket.eventTitle ?? {
+              fa: printTicket.eventSlug,
+              en: printTicket.eventSlug,
+            },
+        };
+        const venueName = localVenue
+          ? pick(localVenue.name, locale)
+          : printTicket.venueName
+            ? pick(printTicket.venueName, locale)
+            : printTicket.venueSlug;
         return (
           <div className="hidden text-black print:block" dir={isFa ? 'rtl' : 'ltr'}>
             <div className="mx-auto max-w-lg border border-zinc-300 p-8">
@@ -476,9 +615,7 @@ export function AccountTicketsClient() {
                 <p className="font-mono text-xs">{printTicket.id}</p>
               </div>
               <h1 className="mt-5 text-2xl font-bold">{pick(event.title, locale)}</h1>
-              <p className="mt-1 text-sm text-zinc-600">
-                {venue ? pick(venue.name, locale) : printTicket.venueSlug}
-              </p>
+              <p className="mt-1 text-sm text-zinc-600">{venueName}</p>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <p><span className="text-zinc-500">{isFa ? 'تاریخ:' : 'Date:'}</span> {formatDate(printTicket.date, locale, 'full')}</p>
                 <p><span className="text-zinc-500">{isFa ? 'ساعت:' : 'Time:'}</span> {formatTime(printTicket.time, locale)}</p>

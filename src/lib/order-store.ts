@@ -13,7 +13,7 @@ export interface OrderAttendee {
 export interface StoredOrder {
   id: string;
   reservationId: string;
-  status: 'pending' | 'paid' | 'failed';
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
   attendee: OrderAttendee;
   eventSlug: string;
   eventTitle: Reservation['eventTitle'];
@@ -38,7 +38,10 @@ export interface StoredOrder {
 
 interface OrderState {
   orders: StoredOrder[];
-  createOrder: (order: Omit<StoredOrder, 'id' | 'paymentRef' | 'createdAt' | 'gate'>) => StoredOrder;
+  createOrder: (
+    order: Omit<StoredOrder, 'id' | 'paymentRef' | 'createdAt' | 'gate'> &
+      Partial<Pick<StoredOrder, 'id' | 'paymentRef' | 'createdAt' | 'gate'>>,
+  ) => StoredOrder;
   setStatus: (id: string, status: StoredOrder['status']) => void;
   getOrder: (id: string) => StoredOrder | undefined;
   clearOrders: () => void;
@@ -58,12 +61,13 @@ export const useOrderStore = create<OrderState>()(
       orders: [],
       createOrder: (input) => {
         const now = Date.now();
+        const {id, paymentRef, createdAt, gate, ...rest} = input;
         const order: StoredOrder = {
-          ...input,
-          id: `ARY-${String(now).slice(-6)}`,
-          paymentRef: `Shaparak-${randomDigits(7)}`,
-          createdAt: now,
-          gate: String.fromCharCode(65 + Math.floor(Math.random() * 3)),
+          ...rest,
+          id: id ?? `ARY-${String(now).slice(-6)}`,
+          paymentRef: paymentRef ?? `Shaparak-${randomDigits(7)}`,
+          createdAt: createdAt ?? now,
+          gate: gate ?? String.fromCharCode(65 + Math.floor(Math.random() * 3)),
         };
         set((state) => ({orders: [order, ...state.orders].slice(0, 30)}));
         return order;

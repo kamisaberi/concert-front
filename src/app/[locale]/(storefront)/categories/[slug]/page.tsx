@@ -5,12 +5,17 @@ import {ArrowLeft, ArrowRight, CalendarDays, Sparkles} from 'lucide-react';
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {CategoryBrowser} from '@/components/categories/category-browser';
-import {categories, cities, getEventsByCategory, getLowestPrice} from '@/data/catalog';
+import {
+  categories as localCategories,
+  cities,
+  getLowestPrice,
+} from '@/data/catalog';
+import {loadCategories, loadEvents} from '@/lib/api-server';
 import {formatNumber, formatToman, pick} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
 
 export function generateStaticParams() {
-  return categories.flatMap((category) =>
+  return localCategories.flatMap((category) =>
     (['fa', 'en'] as const).map((locale) => ({locale, slug: category.slug})),
   );
 }
@@ -22,7 +27,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
-  const category = categories.find((item) => item.slug === slug);
+  const category = localCategories.find((item) => item.slug === slug);
   if (!category) return {};
   return {
     title: pick(category.name, locale),
@@ -50,11 +55,16 @@ export default async function CategoryPage({
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
   setRequestLocale(locale);
-  const category = categories.find((item) => item.slug === slug);
-  if (!category) notFound();
+  const localCategory = localCategories.find((item) => item.slug === slug);
+  if (!localCategory) notFound();
+  const [categories, events] = await Promise.all([
+    loadCategories(),
+    loadEvents({category: localCategory.category, limit: 60}),
+  ]);
+  const category =
+    categories.find((item) => item.slug === slug) ?? localCategory;
   const t = await getTranslations({locale, namespace: 'Categories'});
   const common = await getTranslations({locale, namespace: 'Common'});
-  const events = getEventsByCategory(category.category);
   const lowest = events.length > 0 ? Math.min(...events.map(getLowestPrice)) : 0;
   const cityKeys = [...new Set(events.map((event) => event.city))];
   const categoryCities = cities.filter((city) => cityKeys.includes(city.key));

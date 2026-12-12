@@ -14,9 +14,13 @@ export interface ReservationLine {
   seatCode?: string;
   row?: string;
   seat?: string;
+  ticketCode?: string;
+  qrPayload?: string;
 }
 
 export interface Reservation {
+  /** Numeric reservation ID used by the FastAPI backend. */
+  apiId?: number;
   reservationId: string;
   eventSlug: string;
   eventTitle: LocalizedText;
@@ -27,6 +31,11 @@ export interface Reservation {
   venueSlug: string;
   image: string;
   lines: ReservationLine[];
+  subtotal?: number;
+  discount?: number;
+  serviceFee?: number;
+  total?: number;
+  promoCode?: string;
   createdAt: number;
   expiresAt: number;
   email?: string;

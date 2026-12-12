@@ -33,8 +33,9 @@ import {cn} from '@/lib/cn';
 import {cities} from '@/data/catalog';
 import {demoUser} from '@/data/account';
 import {formatDate, formatNumber, pick, toEnglishDigits} from '@/lib/format';
-import {useAuthStore} from '@/lib/auth-store';
+import {useAuthStore, mapApiUser} from '@/lib/auth-store';
 import {useFavoritesStore} from '@/lib/favorites-store';
+import {accessToken, authApi} from '@/lib/api';
 import type {AppLocale} from '@/i18n/routing';
 
 interface ProfileForm {
@@ -148,16 +149,34 @@ export function AccountProfileClient() {
     event.preventDefault();
     if (!validate()) return;
     setSaving(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 850));
-    signIn({
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      mobile: toEnglishDigits(form.mobile).replace(/\s/g, ''),
-      email: form.email.trim(),
-      city: form.city,
-    });
-    setSaving(false);
-    toast.success(t('saveSuccess'));
+    try {
+      if (accessToken()) {
+        const apiUser = await authApi.updateMe({
+          full_name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
+          email: form.email.trim(),
+          city: form.city,
+          preferred_lang: locale,
+        });
+        signIn(mapApiUser(apiUser));
+      } else {
+        signIn({
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          mobile: toEnglishDigits(form.mobile).replace(/\s/g, ''),
+          email: form.email.trim(),
+          city: form.city,
+        });
+      }
+      toast.success(t('saveSuccess'));
+    } catch {
+      toast.error(
+        isFa
+          ? 'ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.'
+          : 'Could not save your profile. Please try again.',
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   function changeLanguage(nextLocale: AppLocale) {

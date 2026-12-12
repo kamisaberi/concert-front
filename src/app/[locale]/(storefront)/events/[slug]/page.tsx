@@ -28,16 +28,8 @@ import {ShareButton} from '@/components/event/share-button';
 import {ShowtimeSelector} from '@/components/event/showtime-selector';
 import {SectionHeader} from '@/components/site/section-header';
 import {EventCard} from '@/components/site/event-card';
-import {
-  artists,
-  events,
-  getArtist,
-  getCity,
-  getEvent,
-  getLowestPrice,
-  getRelatedEvents,
-  getVenue,
-} from '@/data/catalog';
+import {events, getCity, getLowestPrice} from '@/data/catalog';
+import {loadArtist, loadEvent, loadEvents, loadVenue} from '@/lib/api-server';
 import {
   formatDuration,
   formatMonthDay,
@@ -61,13 +53,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
-  const event = getEvent(slug);
+  const event = await loadEvent(slug);
   if (!event) return {};
-  const venue = getVenue(event.venueSlug);
+  const venue = event.venueSlug ? await loadVenue(event.venueSlug) : undefined;
   const title = pick(event.title, locale);
+  const venueName = venue ? pick(venue.name, locale) : event.venueName ? pick(event.venueName, locale) : '';
   return {
     title,
-    description: `${pick(event.subtitle, locale)} — ${formatMonthDay(event.date, locale)}، ${venue ? pick(venue.name, locale) : ''}`,
+    description: `${pick(event.subtitle, locale)} — ${formatMonthDay(event.date, locale)}، ${venueName}`,
     alternates: {
       canonical: `/${locale}/events/${event.slug}`,
       languages: {
@@ -92,35 +85,51 @@ export default async function EventDetailPage({
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
   setRequestLocale(locale);
-  const event = getEvent(slug);
+  const event = await loadEvent(slug);
   if (!event) notFound();
 
   const t = await getTranslations('Event');
   const common = await getTranslations('Common');
-  const venue = getVenue(event.venueSlug);
+  const [venue, artistResults, categoryEvents] = await Promise.all([
+    event.venueSlug ? loadVenue(event.venueSlug) : Promise.resolve(undefined),
+    Promise.all(event.artistSlugs.map((artistSlug) => loadArtist(artistSlug))),
+    loadEvents({category: event.category, limit: 9}),
+  ]);
+  const lineup = artistResults.filter(
+    (artist): artist is NonNullable<typeof artist> => Boolean(artist),
+  );
   const city = getCity(event.city);
-  const lineup = event.artistSlugs
-    .map((artistSlug) => getArtist(artistSlug))
-    .filter((artist): artist is NonNullable<typeof artist> => Boolean(artist));
-  const related = getRelatedEvents(event, 4);
+  const venueName = venue
+    ? pick(venue.name, locale)
+    : event.venueName
+      ? pick(event.venueName, locale)
+      : pick(city.name, locale);
+  const related = categoryEvents
+    .filter((item) => item.slug !== event.slug)
+    .slice(0, 4);
+  const gallery =
+    event.gallery.length > 0 ? event.gallery : [event.image, event.banner, event.image];
   const lowest = getLowestPrice(event);
   const totalRemaining = event.tiers.reduce((sum, tier) => sum + tier.remaining, 0);
-  const occupancy = Math.round(
-    (1 - totalRemaining / event.tiers.reduce((sum, tier) => sum + tier.capacity, 0)) * 100,
-  );
+  const totalCapacity = event.tiers.reduce((sum, tier) => sum + tier.capacity, 0);
+  const occupancy =
+    totalCapacity > 0
+      ? Math.max(0, Math.min(100, Math.round((1 - totalRemaining / totalCapacity) * 100)))
+      : 0;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Event',
     name: pick(event.title, locale),
-    description: event.description[locale].join(' '),
+    description:
+      event.description[locale].join(' ') || pick(event.subtitle, locale),
     startDate: `${event.date}T${event.showtimes[0]?.time ?? '20:00'}:00+03:30`,
     image: [event.banner],
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: {
       '@type': 'Place',
-      name: venue ? pick(venue.name, locale) : pick(city.name, locale),
+      name: venueName,
       address: {
         '@type': 'PostalAddress',
         addressLocality: pick(city.name, locale),
@@ -248,10 +257,10 @@ export default async function EventDetailPage({
                   <CalendarDays className="size-3.5 text-rose-300/80" />
                   {formatWeekday(event.date, locale)}، {formatMonthDay(event.date, locale)}
                 </span>
-                {venue && (
+                {venueName && (
                   <span className="flex items-center gap-1.5">
                     <MapPin className="size-3.5 text-rose-300/80" />
-                    {pick(venue.name, locale)}
+                    {venueName}
                   </span>
                 )}
               </div>
@@ -306,7 +315,10 @@ export default async function EventDetailPage({
             <section className="border-b border-line-soft py-9 sm:py-10">
               <h2 className="section-heading !text-2xl">{t('aboutEvent')}</h2>
               <div className="mt-4 space-y-4">
-                {event.description[locale].map((paragraph) => (
+                {(event.description[locale].length > 0
+                  ? event.description[locale]
+                  : [pick(event.subtitle, locale)]
+                ).map((paragraph) => (
                   <p key={paragraph.slice(0, 24)} className="text-[13px] leading-8 text-zinc-400">
                     {paragraph}
                   </p>
@@ -324,7 +336,7 @@ export default async function EventDetailPage({
               </div>
 
               <div className="mt-8 grid grid-cols-3 gap-2.5">
-                {event.gallery.slice(0, 3).map((image, index) => (
+                {gallery.slice(0, 3).map((image, index) => (
                   <div
                     key={image}
                     className="mk-media relative aspect-[4/3] overflow-hidden rounded-xl border border-white/[.06]"

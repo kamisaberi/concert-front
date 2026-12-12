@@ -23,8 +23,16 @@ import {useRouter} from 'next/navigation';
 import {toast} from 'sonner';
 import {Link} from '@/i18n/navigation';
 import {cn} from '@/lib/cn';
-import {useBookingStore, type ReservationLine} from '@/lib/booking-store';
-import {buildSeatLayout, type LayoutSeat} from '@/lib/seat-layout';
+import {useBookingStore} from '@/lib/booking-store';
+import {accessToken, ApiError} from '@/lib/api';
+import {
+  buildBookingLayout,
+  createReservation,
+  isUnauthorized,
+  reservationFromApi,
+  type ApiAvailability,
+} from '@/lib/booking-api';
+import type {LayoutSeat} from '@/lib/seat-layout';
 import {
   formatDuration,
   formatMonthDay,
@@ -125,37 +133,41 @@ function TierQuantityCard({
   );
 }
 
-export function BookingClient({event, showtime}: {event: EventItem; showtime: Showtime}) {
+export function BookingClient({
+  event,
+  showtime,
+  availability,
+}: {
+  event: EventItem;
+  showtime: Showtime;
+  availability?: ApiAvailability | null;
+}) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('Booking');
   const common = useTranslations('Common');
   const router = useRouter();
   const setReservation = useBookingStore((state) => state.setReservation);
-  const venue = getVenue(event.venueSlug);
+  const localVenue = getVenue(event.venueSlug);
+  const venueName = event.venueName ?? localVenue?.name ?? {fa: '', en: ''};
   const [selectedSeats, setSelectedSeats] = useState<LayoutSeat[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [submitting, setSubmitting] = useState(false);
   const maxSeats = 8;
 
-  const seatLayout = useMemo(() => {
-    if (event.mode === 'general') return null;
-    const excluded =
-      event.mode === 'hybrid' ? [event.tiers.find((tier) => tier.color === 'regular')?.id].filter(Boolean) as string[] : [];
-    return buildSeatLayout(event, {excludeTierIds: excluded});
-  }, [event]);
-
-  const seatedTierIds = useMemo(
-    () => new Set(seatLayout?.tiers.map((tier) => tier.id) ?? []),
-    [seatLayout],
+  const {layout: seatLayout, tiers: effectiveTiers, seatedTierIds} = useMemo(
+    () => buildBookingLayout(availability, event),
+    [availability, event],
   );
+
   const quantityTiers =
     event.mode === 'general'
-      ? event.tiers
-      : event.tiers.filter((tier) => !seatedTierIds.has(tier.id));
+      ? effectiveTiers
+      : effectiveTiers.filter((tier) => !seatedTierIds.has(tier.id));
 
   const quantityTotal = Object.values(quantities).reduce((sum, value) => sum + value, 0);
   const totalCount = selectedSeats.length + quantityTotal;
   const seatSubtotal = selectedSeats.reduce((sum, seat) => sum + seat.price, 0);
-  const quantitySubtotal = event.tiers.reduce(
+  const quantitySubtotal = effectiveTiers.reduce(
     (sum, tier) => sum + tier.price * (quantities[tier.id] ?? 0),
     0,
   );
@@ -206,62 +218,68 @@ export function BookingClient({event, showtime}: {event: EventItem; showtime: Sh
     setSelectedSeats((current) => current.filter((seat) => seat.id !== seatId));
   }
 
-  function continueToCheckout() {
+  async function continueToCheckout() {
     if (totalCount === 0) {
       toast.error(
         locale === 'fa'
-          ? 'برای ادامه حداقل یک بلیت انتخاب کنید'
+          ? 'ابتدا حداقل یک بلیت انتخاب کنید'
           : 'Select at least one ticket to continue',
       );
       return;
     }
+    if (submitting) return;
 
-    const lines: ReservationLine[] = selectedSeats.map((seat) => {
-      const tier = event.tiers.find((item) => item.id === seat.tierId) ?? event.tiers[0];
-      return {
-        key: `seat-${seat.id}`,
-        kind: 'seat',
-        tierId: tier.id,
-        tierName: tier.name,
-        price: tier.price,
-        quantity: 1,
-        seatCode: `${seat.row}-${seat.number}`,
-        row: seat.row,
-        seat: String(seat.number),
-      };
-    });
+    const nextPath = `/events/${event.slug}/book?showtime=${showtime.id}`;
+    if (!accessToken()) {
+      toast.error(
+        locale === 'fa'
+          ? 'برای رزرو صندلی ابتدا وارد حساب خود شوید.'
+          : 'Sign in to reserve your seats.',
+      );
+      router.push(`/${locale}/login?next=${encodeURIComponent(nextPath)}`);
+      return;
+    }
 
-    quantityTiers.forEach((tier) => {
-      const quantity = quantities[tier.id] ?? 0;
-      if (quantity === 0) return;
-      lines.push({
-        key: `tier-${tier.id}`,
-        kind: 'tier',
-        tierId: tier.id,
-        tierName: tier.name,
-        price: tier.price,
-        quantity,
+    setSubmitting(true);
+    try {
+      const reservation = await createReservation({
+        showtimeId: Number(showtime.id),
+        seatIds: selectedSeats.map((seat) => Number(seat.id)),
+        tierQuantities: quantityTiers
+          .map((tier) => ({
+            tier_id: Number(tier.id),
+            qty: quantities[tier.id] ?? 0,
+          }))
+          .filter((item) => item.qty > 0),
       });
-    });
-
-    const now = Date.now();
-    setReservation({
-      reservationId: `ARY-R-${String(now).slice(-6)}`,
-      eventSlug: event.slug,
-      eventTitle: event.title,
-      showtimeId: showtime.id,
-      date: showtime.date,
-      time: showtime.time,
-      venueName: venue?.name ?? {fa: '', en: ''},
-      venueSlug: event.venueSlug,
-      image: event.image,
-      lines,
-      createdAt: now,
-      expiresAt: now + (10 * 60 + 15) * 1000,
-    });
-    router.push(`/${locale}/checkout`);
+      setReservation(reservationFromApi(reservation, event, showtime, venueName));
+      router.push(`/${locale}/checkout`);
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        toast.error(
+          locale === 'fa'
+            ? 'نشست شما منقضی شده است؛ دوباره وارد شوید.'
+            : 'Your session expired. Please sign in again.',
+        );
+        router.push(`/${locale}/login?next=${encodeURIComponent(nextPath)}`);
+      } else if (error instanceof ApiError && error.code === 'seat_taken') {
+        toast.error(
+          locale === 'fa'
+            ? 'یکی از صندلی‌ها همین لحظه رزرو شد. لطفاً صندلی دیگری انتخاب کنید.'
+            : 'One of those seats was just taken. Please pick another.',
+        );
+        router.refresh();
+      } else {
+        toast.error(
+          locale === 'fa'
+            ? 'رزرو صندلی انجام نشد. دوباره تلاش کنید.'
+            : 'Could not reserve your seats. Please try again.',
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
-
   const categoryLabel =
     event.category === 'cinema'
       ? common('movies')
@@ -327,10 +345,10 @@ export function BookingClient({event, showtime}: {event: EventItem; showtime: Sh
                 <Clock className="size-3.5 text-rose-300/80" />
                 {formatTime(showtime.time, locale)}
               </span>
-              {venue && (
+              {(venueName.fa || venueName.en) && (
                 <span className="flex items-center gap-1.5">
                   <MapPin className="size-3.5 text-rose-300/80" />
-                  {pick(venue.name, locale)}
+                  {pick(venueName, locale)}
                 </span>
               )}
             </div>
@@ -456,7 +474,7 @@ export function BookingClient({event, showtime}: {event: EventItem; showtime: Sh
                 ) : (
                   <div className="space-y-2">
                     {selectedSeats.map((seat) => {
-                      const tier = event.tiers.find((item) => item.id === seat.tierId);
+                      const tier = effectiveTiers.find((item) => item.id === seat.tierId);
                       return (
                         <div
                           key={seat.id}
@@ -565,10 +583,14 @@ export function BookingClient({event, showtime}: {event: EventItem; showtime: Sh
                 <button
                   type="button"
                   onClick={continueToCheckout}
-                  disabled={totalCount === 0}
-                  className="btn-base btn-primary h-11 w-full !rounded-xl"
+                  disabled={totalCount === 0 || submitting}
+                  className="btn-base btn-primary h-11 w-full !rounded-xl disabled:opacity-50"
                 >
-                  {t('reserveContinue')}
+                  {submitting
+                    ? locale === 'fa'
+                      ? 'در حال رزرو…'
+                      : 'Reserving…'
+                    : t('reserveContinue')}
                   {locale === 'fa' ? <ArrowLeft className="size-4" /> : <ArrowRight className="size-4" />}
                 </button>
                 <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[9px] text-muted-2">
@@ -581,7 +603,7 @@ export function BookingClient({event, showtime}: {event: EventItem; showtime: Sh
               <Info className="size-3.5 shrink-0 text-sky-400" />
               {locale === 'fa'
                 ? 'این یک نسخه نمایشی است؛ صندلی‌ها و پرداخت واقعی نیستند.'
-                : 'This is a demo build; seats and payments are simulated.'}
+                : 'Availability, seat locking and payment are connected to the live API.'}
             </div>
           </aside>
         </div>
@@ -597,10 +619,10 @@ export function BookingClient({event, showtime}: {event: EventItem; showtime: Sh
         <button
           type="button"
           onClick={continueToCheckout}
-          disabled={totalCount === 0}
+          disabled={totalCount === 0 || submitting}
           className="btn-base btn-primary h-10 disabled:opacity-40"
         >
-          {t('checkout')}
+          {submitting ? (locale === 'fa' ? 'در حال رزرو…' : 'Reserving…') : t('checkout')}
           {locale === 'fa' ? <ArrowLeft className="size-3.5" /> : <ArrowRight className="size-3.5" />}
         </button>
       </div>

@@ -40,6 +40,8 @@ import {
 } from '@/lib/format';
 import {useBookingStore} from '@/lib/booking-store';
 import {orderCount, useOrderStore} from '@/lib/order-store';
+import {accessToken} from '@/lib/api';
+import {fetchOrderByCode, orderToStoredOrder} from '@/lib/order-api';
 import {ETicket} from '@/components/tickets/e-ticket';
 import type {AppLocale} from '@/i18n/routing';
 
@@ -63,7 +65,12 @@ export function ResultClient({
   const clearReservation = useBookingStore((state) => state.clearReservation);
   const [hydrated, setHydrated] = useState(false);
   const [checking, setChecking] = useState(false);
-  const order = orders.find((item) => item.id === orderId);
+  const [remoteAttempted, setRemoteAttempted] = useState(false);
+  const [remoteOrder, setRemoteOrder] = useState<ReturnType<typeof orderToStoredOrder> | null>(
+    null,
+  );
+  const localOrder = orders.find((item) => item.id === orderId);
+  const order = remoteOrder ?? localOrder;
 
   useEffect(() => {
     const unsub = useOrderStore.persist.onFinishHydration(() => setHydrated(true));
@@ -72,27 +79,83 @@ export function ResultClient({
   }, []);
 
   useEffect(() => {
-    if (!hydrated || !order) return;
-    if (status === 'success' && order.status !== 'paid') {
-      setStatus(order.id, 'paid');
+    if (!orderId || !accessToken()) {
+      setRemoteAttempted(true);
+      return;
+    }
+    let cancelled = false;
+    void fetchOrderByCode(orderId)
+      .then((apiOrder) => {
+        if (cancelled) return;
+        const mapped = orderToStoredOrder(apiOrder);
+        setRemoteOrder(mapped);
+        if (mapped.status === 'paid') {
+          setStatus(mapped.id, 'paid');
+          clearReservation();
+        }
+      })
+      .catch(() => {
+        // The local order remains as an offline fallback.
+      })
+      .finally(() => {
+        if (!cancelled) setRemoteAttempted(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId, setStatus, clearReservation]);
+
+  useEffect(() => {
+    if (!hydrated || !localOrder || remoteOrder) return;
+    if (status === 'success' && localOrder.status !== 'paid') {
+      setStatus(localOrder.id, 'paid');
       clearReservation();
     }
-    if (status === 'pending' && order.status === 'failed') {
-      setStatus(order.id, 'pending');
+    if (status === 'pending' && localOrder.status === 'failed') {
+      setStatus(localOrder.id, 'pending');
     }
-  }, [hydrated, order, status, setStatus, clearReservation]);
+  }, [hydrated, localOrder, remoteOrder, status, setStatus, clearReservation]);
 
   async function retryPending() {
     if (!order || checking) return;
     setChecking(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 1600));
-    setStatus(order.id, 'paid');
-    clearReservation();
-    toast.success(locale === 'fa' ? 'پرداخت تأیید شد' : 'Payment confirmed');
-    router.replace(`/${locale}/checkout/result?status=success&order=${order.id}`);
+    try {
+      if (orderId && accessToken()) {
+        const apiOrder = await fetchOrderByCode(orderId);
+        const mapped = orderToStoredOrder(apiOrder);
+        setRemoteOrder(mapped);
+        if (mapped.status === 'paid') {
+          setStatus(mapped.id, 'paid');
+          clearReservation();
+          toast.success(locale === 'fa' ? 'پرداخت تأیید شد' : 'Payment confirmed');
+          router.replace(`/${locale}/checkout/result?status=success&order=${order.id}`);
+        } else {
+          toast.message(
+            locale === 'fa'
+              ? 'پرداخت هنوز تأیید نشده است.'
+              : 'Payment is not confirmed yet.',
+          );
+        }
+        return;
+      }
+
+      await new Promise((resolve) => window.setTimeout(resolve, 1200));
+      setStatus(order.id, 'paid');
+      clearReservation();
+      toast.success(locale === 'fa' ? 'پرداخت تأیید شد' : 'Payment confirmed');
+      router.replace(`/${locale}/checkout/result?status=success&order=${order.id}`);
+    } catch {
+      toast.error(
+        locale === 'fa'
+          ? 'بررسی وضعیت پرداخت انجام نشد.'
+          : 'Could not check the payment status.',
+      );
+    } finally {
+      setChecking(false);
+    }
   }
 
-  if (!hydrated) {
+  if (!hydrated || !remoteAttempted) {
     return (
       <div className="container-content py-20">
         <div className="mx-auto h-80 max-w-3xl animate-pulse rounded-3xl bg-white/[.04]" />

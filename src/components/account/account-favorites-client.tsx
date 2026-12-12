@@ -1,5 +1,6 @@
 'use client';
 
+import {useEffect, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
 import {Heart, Sparkles, Trash2} from 'lucide-react';
 import {toast} from 'sonner';
@@ -7,6 +8,9 @@ import {Link} from '@/i18n/navigation';
 import {EventCard} from '@/components/site/event-card';
 import {events, getTrendingEvents} from '@/data/catalog';
 import {useFavoritesStore} from '@/lib/favorites-store';
+import {accessToken, apiFetchAuthed} from '@/lib/api';
+import {mapEvent} from '@/lib/api-adapters';
+import type {EventItem} from '@/lib/types';
 import type {AppLocale} from '@/i18n/routing';
 
 export function AccountFavoritesClient() {
@@ -15,9 +19,29 @@ export function AccountFavoritesClient() {
   const isFa = locale === 'fa';
   const slugs = useFavoritesStore((state) => state.slugs);
   const clear = useFavoritesStore((state) => state.clear);
+  const [remoteEvents, setRemoteEvents] = useState<EventItem[]>([]);
+
+  useEffect(() => {
+    if (!accessToken()) return;
+    let cancelled = false;
+    void apiFetchAuthed<{items: any[]}>('/users/favorites?limit=100')
+      .then((data) => {
+        if (!cancelled) setRemoteEvents((data.items ?? []).map(mapEvent));
+      })
+      .catch(() => {
+        if (!cancelled) setRemoteEvents([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const saved = slugs
-    .map((slug) => events.find((event) => event.slug === slug))
+    .map(
+      (slug) =>
+        events.find((event) => event.slug === slug) ??
+        remoteEvents.find((event) => event.slug === slug),
+    )
     .filter((event): event is NonNullable<typeof event> => Boolean(event));
   const recommendations = getTrendingEvents(8)
     .filter((event) => !slugs.includes(event.slug))

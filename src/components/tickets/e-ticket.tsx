@@ -23,8 +23,11 @@ export function ETicket({
   index: number;
   locale: AppLocale;
 }) {
-  const ticketCode = `${order.id.replace('ARY-', 'ARY-')}-${String(index + 1).padStart(2, '0')}`;
-  const qrValue = `ARYOTIK|${ticketCode}|${order.eventSlug}|${order.showtimeId}`;
+  const ticketCode =
+    line.ticketCode ??
+    `${order.id.replace('ARY-', 'ARY-')}-${String(index + 1).padStart(2, '0')}`;
+  const qrValue =
+    line.qrPayload ?? `ARYOTIK|${ticketCode}|${order.eventSlug}|${order.showtimeId}`;
   const seatLabel =
     line.kind === 'seat'
       ? locale === 'fa'

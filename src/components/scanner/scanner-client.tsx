@@ -28,25 +28,23 @@ import {toast} from 'sonner';
 import {Link} from '@/i18n/navigation';
 import {LogoMark} from '@/components/brand/logo';
 import {LanguageSwitcher} from '@/components/site/language-switcher';
-import {gateShowtimes, scannerStaff} from '@/data/dashboard';
+import {scannerStaff} from '@/data/dashboard';
 import {cn} from '@/lib/cn';
+import {apiFetchAuthed, ApiError, authApi, writeTokens} from '@/lib/api';
+import {mapApiUser, useAuthStore} from '@/lib/auth-store';
 import {formatDate, formatNumber, formatTime, pick, toEnglishDigits} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
-import {ScannerWorkstation} from './scanner-workstation';
+import type {LocalizedText} from '@/lib/types';
+import {
+  ScannerWorkstation,
+  posterForEvent,
+  type ScannerShowtime,
+} from './scanner-workstation';
 
 const DEMO_PIN = '1234';
 const SESSION_KEY = 'aryotik-scanner-session';
 
 type Phase = 'login' | 'station' | 'scan';
-
-const posterByEvent: Record<string, string> = {
-  'nasser-zeynali-live': '/images/poster-naser.jpg',
-  'benyamin-bahadori-night': '/images/poster-benyamin.jpg',
-};
-
-function posterFor(eventSlug: string) {
-  return posterByEvent[eventSlug] ?? '/images/poster-show.jpg';
-}
 
 function ScannerBrand({locale}: {locale: AppLocale}) {
   const t = useTranslations('Scanner');
@@ -89,7 +87,9 @@ export function ScannerClient() {
 
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState<Phase>('login');
-  const [showtimeId, setShowtimeId] = useState(gateShowtimes[0].id);
+  const [showtimes, setShowtimes] = useState<ScannerShowtime[]>([]);
+  const [showtimeId, setShowtimeId] = useState<number | null>(null);
+  const [staffName, setStaffName] = useState<LocalizedText>(scannerStaff.name);
   const [staffIdInput, setStaffIdInput] = useState('');
   const [pin, setPin] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -97,26 +97,77 @@ export function ScannerClient() {
   const [signingIn, setSigningIn] = useState(false);
 
   const selectedShowtime =
-    gateShowtimes.find((showtime) => showtime.id === showtimeId) ?? gateShowtimes[0];
+    showtimes.find((showtime) => showtime.id === showtimeId) ?? showtimes[0];
+
+  async function fetchShowtimes(): Promise<ScannerShowtime[]> {
+    const data = await apiFetchAuthed<{items?: any[]}>('/scanner/showtimes');
+    return (data.items ?? []).map((item) => {
+      const startAt = String(item.start_at ?? '');
+      return {
+        id: Number(item.showtime_id),
+        event: item.event_title,
+        venue: item.venue ?? {fa: item.hall ?? '', en: item.hall ?? ''},
+        gate: scannerStaff.gate,
+        date: startAt.slice(0, 10),
+        time: startAt.slice(11, 16),
+        totalSold: Number(item.total_sold ?? 0),
+        checkedIn: Number(item.checked_in_count ?? 0),
+        capacity: Number(item.capacity ?? item.total_sold ?? 0),
+      };
+    });
+  }
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(SESSION_KEY);
-      if (raw) {
-        const stored = JSON.parse(raw) as {showtimeId?: string};
-        if (stored.showtimeId && gateShowtimes.some((showtime) => showtime.id === stored.showtimeId)) {
-          setShowtimeId(stored.showtimeId);
+    let cancelled = false;
+    async function boot() {
+      let storedId: number | null = null;
+      try {
+        const raw = window.localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const stored = JSON.parse(raw) as {showtimeId?: number | string};
+          const parsed = Number(stored.showtimeId);
+          if (Number.isFinite(parsed)) storedId = parsed;
+        }
+      } catch {
+        // A corrupted preview session simply lands on the login screen.
+      }
+      if (storedId === null) {
+        if (!cancelled) setReady(true);
+        return;
+      }
+      const restoredId = storedId;
+      try {
+        const [items] = await Promise.all([
+          fetchShowtimes(),
+          authApi
+            .me()
+            .then((me) => setStaffName({fa: me.full_name, en: me.full_name}))
+            .catch(() => undefined),
+        ]);
+        if (cancelled) return;
+        setShowtimes(items);
+        if (items.length > 0) {
+          setShowtimeId(
+            items.some((item) => item.id === restoredId)
+              ? restoredId
+              : items[0].id,
+          );
           setPhase('scan');
         }
+      } catch {
+        // Stale session or missing token — show the login screen.
+      } finally {
+        if (!cancelled) setReady(true);
       }
-    } catch {
-      // A corrupted preview session simply lands on the login screen.
     }
-    setReady(true);
+    void boot();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
-    if (!ready || phase !== 'scan') return;
+    if (!ready || phase !== 'scan' || showtimeId === null) return;
     try {
       window.localStorage.setItem(SESSION_KEY, JSON.stringify({showtimeId}));
     } catch {
@@ -140,9 +191,26 @@ export function ScannerClient() {
     }
     setLoginError('');
     setSigningIn(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 650));
-    setSigningIn(false);
-    setPhase('station');
+    try {
+      const result = await authApi.loginEmail('staff@aryotik.com', '1234');
+      writeTokens({
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+      });
+      useAuthStore.getState().signIn(mapApiUser(result.user));
+      setStaffName({fa: result.user.full_name, en: result.user.full_name});
+      const items = await fetchShowtimes();
+      setShowtimes(items);
+      setShowtimeId(items[0]?.id ?? null);
+      setPhase('station');
+    } catch (error) {
+      writeTokens(null);
+      setLoginError(
+        error instanceof ApiError ? error.message : t('invalidLogin'),
+      );
+    } finally {
+      setSigningIn(false);
+    }
   }
 
   function endShift() {
@@ -151,12 +219,15 @@ export function ScannerClient() {
     } catch {
       // Ignore unavailable storage.
     }
+    useAuthStore.getState().signOut();
     setPhase('login');
     setStaffIdInput('');
     setPin('');
     setShowPin(false);
     setLoginError('');
-    setShowtimeId(gateShowtimes[0].id);
+    setShowtimes([]);
+    setShowtimeId(null);
+    setStaffName(scannerStaff.name);
     toast.success(t('shiftEnded'));
   }
 
@@ -179,17 +250,19 @@ export function ScannerClient() {
 
   if (!ready) return <BootScreen locale={locale} />;
 
-  if (phase === 'scan') {
+  if (phase === 'scan' && selectedShowtime) {
     return (
       <ScannerWorkstation
-        showtimeId={showtimeId}
+        showtime={selectedShowtime}
+        staffName={staffName}
+        staffId={scannerStaff.id}
         onEndShift={endShift}
         onChangePost={changePost}
       />
     );
   }
 
-  if (phase === 'station') {
+  if (phase === 'station' || phase === 'scan') {
     return (
       <div className="scanner-shell relative flex min-h-screen flex-col overflow-hidden bg-canvas text-ink">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_start,rgba(225,29,72,.1),transparent_52%)]" />
@@ -244,7 +317,7 @@ export function ScannerClient() {
                 aria-label={t('eventSelector')}
                 className="grid gap-3"
               >
-                {gateShowtimes.map((showtime) => {
+                {showtimes.map((showtime) => {
                   const selected = showtime.id === showtimeId;
                   return (
                     <button
@@ -262,7 +335,7 @@ export function ScannerClient() {
                     >
                       <div className="relative h-[4.5rem] w-14 shrink-0 overflow-hidden rounded-xl border border-white/10 sm:h-24 sm:w-20">
                         <Image
-                          src={posterFor(showtime.eventSlug)}
+                          src={posterForEvent(showtime.event)}
                           alt=""
                           fill
                           className="object-cover"
@@ -316,6 +389,14 @@ export function ScannerClient() {
                 })}
               </div>
 
+              {showtimes.length === 0 ? (
+                <div className="mt-3 rounded-2xl border border-dashed border-white/10 bg-white/[.02] p-5 text-xs leading-6 text-muted">
+                  {isFa
+                    ? 'برای این شیفت نمایشی تعریف نشده است.'
+                    : 'No showtimes are assigned to this shift.'}
+                </div>
+              ) : null}
+
               <div className="mt-7 flex flex-col-reverse gap-3 border-t border-white/[.07] pt-6 sm:flex-row sm:items-center sm:justify-between">
                 <Link
                   href="/"
@@ -346,7 +427,7 @@ export function ScannerClient() {
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-ink">
-                      {pick(scannerStaff.name, locale)}
+                      {pick(staffName, locale)}
                     </p>
                     <p dir="ltr" className="mt-0.5 font-mono text-[10px] text-muted-2">
                       {scannerStaff.id}
@@ -357,13 +438,13 @@ export function ScannerClient() {
                   <div className="rounded-lg bg-white/[.03] px-3 py-2">
                     <p className="text-[8px] tracking-[0.12em] text-zinc-500 uppercase">{t('gateLabel')}</p>
                     <p dir="ltr" className="mt-1 font-mono text-sm font-semibold text-zinc-200">
-                      {scannerStaff.gate}
+                      {selectedShowtime?.gate ?? scannerStaff.gate}
                     </p>
                   </div>
                   <div className="rounded-lg bg-white/[.03] px-3 py-2">
                     <p className="text-[8px] tracking-[0.12em] text-zinc-500 uppercase">{t('checkedIn')}</p>
                     <p className="mt-1 font-display text-sm font-semibold text-zinc-200">
-                      {formatNumber(scannerStaff.scanned, locale)}
+                      {formatNumber(selectedShowtime?.checkedIn ?? 0, locale)}
                     </p>
                   </div>
                 </div>

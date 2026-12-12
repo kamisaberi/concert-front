@@ -20,7 +20,8 @@ import {
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {Link} from '@/i18n/navigation';
 import {EventCard} from '@/components/site/event-card';
-import {getCity, getUpcomingForVenue, getVenue, venues} from '@/data/catalog';
+import {getCity, venues as localVenues} from '@/data/catalog';
+import {loadVenue, loadVenueDetail} from '@/lib/api-server';
 import {formatNumber, pick, pickList} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
 
@@ -33,7 +34,7 @@ const amenityMeta = {
 } as const;
 
 export function generateStaticParams() {
-  return venues.flatMap((venue) =>
+  return localVenues.flatMap((venue) =>
     (['fa', 'en'] as const).map((locale) => ({locale, slug: venue.slug})),
   );
 }
@@ -45,7 +46,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
-  const venue = getVenue(slug);
+  const venue = await loadVenue(slug);
   if (!venue) return {};
   return {
     title: pick(venue.name, locale),
@@ -72,12 +73,12 @@ export default async function VenueDetailPage({
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
   setRequestLocale(locale);
-  const venue = getVenue(slug);
-  if (!venue) notFound();
+  const detail = await loadVenueDetail(slug);
+  if (!detail) notFound();
+  const {venue, events: upcoming} = detail;
   const t = await getTranslations({locale, namespace: 'Venues'});
   const common = await getTranslations({locale, namespace: 'Common'});
   const city = getCity(venue.city);
-  const upcoming = getUpcomingForVenue(venue.slug);
   const about = pickList(venue.about, locale);
 
   const jsonLd = {

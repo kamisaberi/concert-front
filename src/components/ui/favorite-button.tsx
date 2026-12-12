@@ -21,8 +21,12 @@ export function FavoriteButton({
   const [mounted, setMounted] = useState(false);
   const favorite = useFavoritesStore((state) => state.slugs.includes(slug));
   const toggle = useFavoritesStore((state) => state.toggle);
+  const hydrate = useFavoritesStore((state) => state.hydrate);
 
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
 
   function handleClick(event: React.MouseEvent) {
     event.preventDefault();

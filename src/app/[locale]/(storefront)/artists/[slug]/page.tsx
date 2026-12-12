@@ -20,16 +20,15 @@ import {EventCard} from '@/components/site/event-card';
 import {FollowButton} from '@/components/artists/follow-button';
 import {ShareButton} from '@/components/event/share-button';
 import {
-  artists,
-  getArtist,
+  artists as localArtists,
   getCity,
-  getUpcomingForArtist,
 } from '@/data/catalog';
+import {loadArtist, loadArtistDetail, loadArtists} from '@/lib/api-server';
 import {formatFollowers, formatNumber, pick, pickList} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
 
 export function generateStaticParams() {
-  return artists.flatMap((artist) =>
+  return localArtists.flatMap((artist) =>
     (['fa', 'en'] as const).map((locale) => ({locale, slug: artist.slug})),
   );
 }
@@ -41,7 +40,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
-  const artist = getArtist(slug);
+  const artist = await loadArtist(slug);
   if (!artist) return {};
   return {
     title: pick(artist.name, locale),
@@ -68,14 +67,17 @@ export default async function ArtistDetailPage({
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
   setRequestLocale(locale);
-  const artist = getArtist(slug);
-  if (!artist) notFound();
+  const [detail, allArtists] = await Promise.all([
+    loadArtistDetail(slug),
+    loadArtists(),
+  ]);
+  if (!detail) notFound();
+  const {artist, events: upcoming} = detail;
   const t = await getTranslations({locale, namespace: 'Artists'});
   const common = await getTranslations({locale, namespace: 'Common'});
   const city = getCity(artist.city);
-  const upcoming = getUpcomingForArtist(artist.slug);
   const bio = pickList(artist.bio, locale);
-  const related = artists
+  const related = allArtists
     .filter((item) => item.slug !== artist.slug)
     .sort((a, b) => {
       const scoreA = (a.city === artist.city ? 2 : 0) + a.genres[locale].filter((genre) => artist.genres[locale].includes(genre)).length;

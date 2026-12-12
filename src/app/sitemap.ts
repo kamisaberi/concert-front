@@ -1,5 +1,5 @@
 import type {MetadataRoute} from 'next';
-import {artists, categories, events, venues} from '@/data/catalog';
+import {loadArtists, loadCategories, loadEvents, loadVenues} from '@/lib/api-server';
 
 const BASE = 'https://aryotik.com';
 const LOCALES = ['fa', 'en'] as const;
@@ -30,8 +30,19 @@ function localized(
   }));
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const today = new Date('2026-12-12T00:00:00Z');
+function safeDate(value: string): Date {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [categories, events, venues, artists] = await Promise.all([
+    loadCategories(),
+    loadEvents({limit: 100}),
+    loadVenues(),
+    loadArtists(),
+  ]);
+  const today = new Date();
 
   const staticPaths: Array<{
     path: string;
@@ -70,7 +81,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ),
     ...events.flatMap((event) =>
       localized(`/events/${event.slug}`, {
-        lastModified: new Date(event.date),
+        lastModified: safeDate(event.date),
         priority: 0.9,
       }),
     ),

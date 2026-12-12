@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import Image from 'next/image';
 import * as Dialog from '@radix-ui/react-dialog';
 import {useLocale, useTranslations} from 'next-intl';
@@ -30,6 +30,14 @@ import {
   pick,
 } from '@/lib/format';
 import {orderCount, useOrderStore} from '@/lib/order-store';
+import {accessToken} from '@/lib/api';
+import {splitDateTime, text} from '@/lib/api-adapters';
+import {
+  fetchMyOrders,
+  mapOrderStatus,
+  orderToStoredOrder,
+  type ApiOrder,
+} from '@/lib/order-api';
 import type {LocalizedText} from '@/lib/types';
 import type {StoredOrder} from '@/lib/order-store';
 import type {AppLocale} from '@/i18n/routing';
@@ -46,7 +54,7 @@ interface UnifiedOrder {
   paymentRef: string;
   method: LocalizedText;
   ticketCount: number;
-  source: 'history' | 'store';
+  source: 'history' | 'store' | 'api';
   stored?: StoredOrder;
 }
 
@@ -68,8 +76,55 @@ export function AccountOrdersClient() {
   const [filter, setFilter] = useState<Filter>('all');
   const [active, setActive] = useState<UnifiedOrder | null>(null);
   const [printOrder, setPrintOrder] = useState<UnifiedOrder | null>(null);
+  const [apiOrders, setApiOrders] = useState<ApiOrder[]>([]);
+  const [hasToken, setHasToken] = useState(false);
+  const [apiLoading, setApiLoading] = useState(false);
+
+  useEffect(() => {
+    if (!accessToken()) return;
+    setHasToken(true);
+    setApiLoading(true);
+    let cancelled = false;
+    void fetchMyOrders(100)
+      .then((data) => {
+        if (!cancelled) setApiOrders(data.items);
+      })
+      .catch(() => {
+        if (!cancelled) setApiOrders([]);
+      })
+      .finally(() => {
+        if (!cancelled) setApiLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const orders = useMemo<UnifiedOrder[]>(() => {
+    if (hasToken) {
+      return apiOrders
+        .map((order) => {
+          const {date} = splitDateTime(order.date);
+          return {
+            id: order.order_id,
+            eventSlug: order.event_slug ?? '',
+            eventTitle: order.event_title ? text(order.event_title) : undefined,
+            date,
+            amount: Number(order.total_toman ?? 0),
+            status: mapOrderStatus(order.status) as OrderStatus,
+            paymentRef: order.shaparak_ref_id ?? '—',
+            method: {
+              fa: 'شاپرک — پرداخت آنلاین',
+              en: 'Shaparak — online payment',
+            },
+            ticketCount: Number(order.ticket_count ?? 0),
+            source: 'api' as const,
+            stored: orderToStoredOrder(order),
+          };
+        })
+        .sort((a, b) => (b.stored?.createdAt ?? 0) - (a.stored?.createdAt ?? 0));
+    }
+
     const history: UnifiedOrder[] = orderHistory.map((order) => ({
       id: order.id,
       eventSlug: order.eventSlug,
@@ -102,7 +157,7 @@ export function AccountOrdersClient() {
       }
       return b.date.localeCompare(a.date);
     });
-  }, [storedOrders]);
+  }, [apiOrders, hasToken, storedOrders]);
 
   function statusLabel(status: OrderStatus) {
     if (status === 'paid') return t('paidStatus');
@@ -236,7 +291,16 @@ export function AccountOrdersClient() {
         </div>
 
         <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-surface">
-          {filtered.length === 0 ? (
+          {apiLoading ? (
+            <div className="space-y-3 p-4">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-14 animate-pulse rounded-xl bg-white/[.03]"
+                />
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
               <span className="flex size-12 items-center justify-center rounded-full bg-surface-2 text-zinc-600">
                 <ReceiptText className="size-5" />

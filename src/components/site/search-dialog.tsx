@@ -6,9 +6,12 @@ import {CalendarDays, CornerDownLeft, MapPin, Search, TrendingUp, X} from 'lucid
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useLocale, useTranslations} from 'next-intl';
-import {artists, events, getCity, getVenue} from '@/data/catalog';
+import {artists as localArtists, events as localEvents, getCity, getVenue} from '@/data/catalog';
+import {apiFetch} from '@/lib/api';
+import {mapArtist, mapEvent} from '@/lib/api-adapters';
 import {formatMonthDay, pick} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
+import type {Artist, EventItem} from '@/lib/types';
 
 export function SearchDialog({
   open,
@@ -30,10 +33,51 @@ export function SearchDialog({
   }, [open]);
 
   const normalized = query.trim().toLowerCase();
+  const [remote, setRemote] = useState<{
+    query: string;
+    events: EventItem[];
+    artists: Artist[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!normalized) {
+      setRemote(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const [eventResponse, artistResponse] = await Promise.all([
+          apiFetch<{items: any[]}>(
+            `/public/events?search=${encodeURIComponent(query.trim())}&limit=6`,
+            {signal: controller.signal},
+          ),
+          apiFetch<{items: any[]}>(
+            `/public/artists?search=${encodeURIComponent(query.trim())}&limit=3`,
+            {signal: controller.signal},
+          ),
+        ]);
+        setRemote({
+          query: normalized,
+          events: (eventResponse.items ?? []).map(mapEvent),
+          artists: (artistResponse.items ?? []).map(mapArtist),
+        });
+      } catch (error) {
+        if ((error as {name?: string})?.name !== 'AbortError') setRemote(null);
+      }
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [normalized, query]);
+
+  const remoteMatches = remote && remote.query === normalized ? remote : null;
 
   const matchingEvents = useMemo(() => {
-    if (!normalized) return events.filter((event) => event.trending).slice(0, 5);
-    return events
+    if (!normalized) return localEvents.filter((event) => event.trending).slice(0, 5);
+    if (remoteMatches) return remoteMatches.events;
+    return localEvents
       .filter((event) => {
         const haystack = [
           event.title.fa,
@@ -50,18 +94,19 @@ export function SearchDialog({
         return haystack.includes(normalized);
       })
       .slice(0, 6);
-  }, [normalized]);
+  }, [normalized, remoteMatches]);
 
   const matchingArtists = useMemo(() => {
     if (!normalized) return [];
-    return artists
+    if (remoteMatches) return remoteMatches.artists;
+    return localArtists
       .filter((artist) =>
         `${artist.name.fa} ${artist.name.en} ${artist.role.fa} ${artist.role.en}`
           .toLowerCase()
           .includes(normalized),
       )
       .slice(0, 3);
-  }, [normalized]);
+  }, [normalized, remoteMatches]);
 
   function go(path: string) {
     onOpenChange(false);
@@ -132,7 +177,7 @@ export function SearchDialog({
                   )}
                 </div>
                 {matchingEvents.map((event) => {
-                  const venue = getVenue(event.venueSlug);
+                  const venueName = event.venueName ?? getVenue(event.venueSlug)?.name;
                   return (
                     <button
                       key={event.slug}
@@ -150,11 +195,11 @@ export function SearchDialog({
                         <span className="mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
                           <CalendarDays className="size-3" />
                           {formatMonthDay(event.date, locale)}
-                          {venue && (
+                          {venueName && (
                             <>
                               <span>·</span>
                               <MapPin className="size-3" />
-                              {pick(venue.name, locale)}
+                              {pick(venueName, locale)}
                             </>
                           )}
                         </span>
@@ -209,8 +254,8 @@ export function SearchDialog({
           <div className="flex items-center justify-between border-t border-white/[.07] px-5 py-2.5 text-[10px] text-zinc-600">
             <span>
               {locale === 'fa'
-                ? 'جستجو در ۲۴ رویداد و ۱۰ هنرمند'
-                : 'Searching 24 events and 10 artists'}
+                ? 'جستجو در همه رویدادها و هنرمندان'
+                : 'Search all events and artists'}
             </span>
             <span className="hidden items-center gap-2 sm:flex">
               <kbd className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-sans">esc</kbd>

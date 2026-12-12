@@ -52,6 +52,13 @@ import {
   useOrderStore,
   type PromoResult,
 } from '@/lib/order-store';
+import {accessToken} from '@/lib/api';
+import {
+  applyPromo as applyPromoApi,
+  clearPromo as clearPromoApi,
+  initiateCheckout,
+  isUnauthorized,
+} from '@/lib/booking-api';
 import {demoUser} from '@/data/account';
 import type {AppLocale} from '@/i18n/routing';
 
@@ -76,9 +83,10 @@ export function CheckoutClient() {
   const [promoInput, setPromoInput] = useState('');
   const [promo, setPromo] = useState<PromoResult | null>(null);
   const [promoError, setPromoError] = useState('');
+  const [promoBusy, setPromoBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
 
-  const subtotal = reservationSubtotal(reservation);
+  const subtotal = reservation?.subtotal ?? reservationSubtotal(reservation);
   const totals = useMemo(
     () => orderTotals(subtotal, promo?.discount ?? 0),
     [subtotal, promo],
@@ -148,61 +156,161 @@ export function CheckoutClient() {
     setValue('email', demoUser.email, {shouldValidate: true});
   }
 
-  function applyPromo() {
+  async function applyPromo() {
     setPromoError('');
-    if (!promoInput.trim()) {
-      setPromoError(t('promoInvalid'));
+    if (!promoInput.trim() || promoBusy) {
+      if (!promoInput.trim()) setPromoError(t('promoInvalid'));
       return;
     }
-    const result = evaluatePromo(promoInput, subtotal);
-    if (!result.valid) {
+    const code = promoInput.trim().toUpperCase();
+    setPromoBusy(true);
+    try {
+      if (reservation?.apiId && accessToken()) {
+        const result = await applyPromoApi(reservation.apiId, code);
+        if (!result.is_valid) {
+          setPromoError(t('promoInvalid'));
+          setPromo(null);
+          return;
+        }
+        const applied: PromoResult = {
+          valid: true,
+          discount: Number(result.discount_amount_toman ?? 0),
+          label: code,
+        };
+        setPromo(applied);
+        toast.success(t('promoApplied', {code}));
+        return;
+      }
+
+      const result = evaluatePromo(code, subtotal);
+      if (!result.valid) {
+        setPromoError(t('promoInvalid'));
+        setPromo(null);
+        return;
+      }
+      setPromo(result);
+      toast.success(t('promoApplied', {code: result.label ?? code}));
+    } catch {
       setPromoError(t('promoInvalid'));
-      setPromo(null);
-      return;
+    } finally {
+      setPromoBusy(false);
     }
-    setPromo(result);
-    toast.success(t('promoApplied', {code: result.label ?? promoInput.toUpperCase()}));
   }
 
-  function removePromo() {
-    setPromo(null);
-    setPromoInput('');
-    setPromoError('');
+  async function removePromo() {
+    if (promoBusy) return;
+    setPromoBusy(true);
+    try {
+      if (reservation?.apiId && accessToken()) {
+        await clearPromoApi(reservation.apiId);
+      }
+      setPromo(null);
+      setPromoInput('');
+      setPromoError('');
+    } catch {
+      setPromoError(
+        locale === 'fa'
+          ? 'حذف کد تخفیف انجام نشد. دوباره تلاش کنید.'
+          : 'Could not remove the promo. Please try again.',
+      );
+    } finally {
+      setPromoBusy(false);
+    }
   }
 
   async function onSubmit(values: FormValues) {
     if (!reservation) return;
     const numericMobile = toEnglishDigits(values.mobile);
-    updateEmail(values.email);
-    const order = createOrder({
-      reservationId: reservation.reservationId,
-      status: 'pending',
-      attendee: {
-        fullName: values.fullName,
-        mobile: numericMobile,
-        email: values.email,
-      },
-      eventSlug: reservation.eventSlug,
-      eventTitle: reservation.eventTitle,
-      showtimeId: reservation.showtimeId,
-      date: reservation.date,
-      time: reservation.time,
-      venueName: reservation.venueName,
-      venueSlug: reservation.venueSlug,
-      image: reservation.image,
-      lines: reservation.lines,
-      subtotal: totals.subtotal,
-      discount: totals.discount,
-      serviceFee: totals.serviceFee,
-      total: totals.total,
-      promoCode: promo?.label,
-      method: 'shaparak',
-    });
-    setRedirecting(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 900));
-    router.push(`/${locale}/checkout/gateway?id=${order.id}`);
-  }
 
+    if (!accessToken()) {
+      toast.error(
+        locale === 'fa'
+          ? 'برای پرداخت ابتدا وارد حساب خود شوید.'
+          : 'Sign in before paying.',
+      );
+      router.push(`/${locale}/login?next=${encodeURIComponent('/checkout')}`);
+      return;
+    }
+
+    if (!reservation.apiId) {
+      toast.error(
+        locale === 'fa'
+          ? 'این رزرو معتبر نیست. لطفاً صندلی‌ها را دوباره انتخاب کنید.'
+          : 'This reservation is no longer valid. Please pick your seats again.',
+      );
+      router.push(
+        `/${locale}/events/${reservation.eventSlug}/book?showtime=${reservation.showtimeId}`,
+      );
+      return;
+    }
+
+    updateEmail(values.email);
+    setRedirecting(true);
+    try {
+      const result = await initiateCheckout({
+        reservationId: reservation.apiId,
+        attendeeName: values.fullName,
+        attendeePhone: numericMobile,
+        attendeeEmail: values.email,
+      });
+
+      createOrder({
+        id: result.order_code,
+        paymentRef: result.shaparak_token,
+        reservationId: reservation.reservationId,
+        status: 'pending',
+        attendee: {
+          fullName: values.fullName,
+          mobile: numericMobile,
+          email: values.email,
+        },
+        eventSlug: reservation.eventSlug,
+        eventTitle: reservation.eventTitle,
+        showtimeId: reservation.showtimeId,
+        date: reservation.date,
+        time: reservation.time,
+        venueName: reservation.venueName,
+        venueSlug: reservation.venueSlug,
+        image: reservation.image,
+        lines: reservation.lines,
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        serviceFee: totals.serviceFee,
+        total: Number(result.amount_toman ?? totals.total),
+        promoCode: promo?.label,
+        method: 'shaparak',
+      });
+
+      window.location.assign(result.payment_gateway_url);
+    } catch (error) {
+      setRedirecting(false);
+      if (isUnauthorized(error)) {
+        toast.error(
+          locale === 'fa'
+            ? 'نشست شما منقضی شده است؛ دوباره وارد شوید.'
+            : 'Your session expired. Please sign in again.',
+        );
+        router.push(`/${locale}/login?next=${encodeURIComponent('/checkout')}`);
+        return;
+      }
+      const code = (error as {code?: string}).code ?? '';
+      if (code.startsWith('reservation_') || code === 'not_found') {
+        clearReservation();
+        toast.error(
+          locale === 'fa'
+            ? 'زمان نگهداری صندلی‌ها تمام شده است. لطفاً دوباره انتخاب کنید.'
+            : 'Your seat hold expired. Please choose your seats again.',
+        );
+        router.push(`/${locale}/events/${reservation.eventSlug}/book?showtime=${reservation.showtimeId}`);
+        return;
+      }
+      toast.error(
+        locale === 'fa'
+          ? 'اتصال به درگاه پرداخت انجام نشد. دوباره تلاش کنید.'
+          : 'Could not open the payment gateway. Please try again.',
+      );
+    }
+  }
   if (!hydrated) {
     return (
       <div className="container-content py-20">
@@ -516,7 +624,7 @@ export function CheckoutClient() {
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') {
                         event.preventDefault();
-                        applyPromo();
+                        void applyPromo();
                       }
                     }}
                     disabled={Boolean(promo)}
@@ -530,13 +638,23 @@ export function CheckoutClient() {
                   />
                 </div>
                 {promo ? (
-                  <button type="button" onClick={removePromo} className="btn-base btn-outline !px-4">
-                    <X className="size-4" />
+                  <button
+                    type="button"
+                    onClick={() => void removePromo()}
+                    disabled={promoBusy}
+                    className="btn-base btn-outline !px-4 disabled:opacity-50"
+                  >
+                    {promoBusy ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" />}
                     {t('remove')}
                   </button>
                 ) : (
-                  <button type="button" onClick={applyPromo} className="btn-base btn-soft !px-5">
-                    {t('apply')}
+                  <button
+                    type="button"
+                    onClick={() => void applyPromo()}
+                    disabled={promoBusy}
+                    className="btn-base btn-soft !px-5 disabled:opacity-50"
+                  >
+                    {promoBusy ? <Loader2 className="size-4 animate-spin" /> : t('apply')}
                   </button>
                 )}
               </div>

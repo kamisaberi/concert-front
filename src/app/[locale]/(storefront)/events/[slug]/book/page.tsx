@@ -2,7 +2,8 @@ import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {BookingClient} from '@/components/booking/booking-client';
-import {events, getEvent, getShowtime} from '@/data/catalog';
+import {events} from '@/data/catalog';
+import {loadAvailability, loadEvent} from '@/lib/api-server';
 import type {AppLocale} from '@/i18n/routing';
 
 export function generateStaticParams() {
@@ -18,7 +19,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const {locale: rawLocale, slug} = await params;
   const locale = rawLocale as AppLocale;
-  const event = getEvent(slug);
+  const event = await loadEvent(slug);
   const t = await getTranslations({locale, namespace: 'Booking'});
   return {
     title: event ? `${t('title')} — ${event.title[locale]}` : t('title'),
@@ -36,14 +37,25 @@ export default async function BookingPage({
   const {locale: rawLocale, slug} = await params;
   const {showtime: showtimeId} = await searchParams;
   const locale = rawLocale as AppLocale;
-  const event = getEvent(slug);
+  const event = await loadEvent(slug);
   if (!event) notFound();
 
   const showtime =
-    (showtimeId ? getShowtime(event, showtimeId) : undefined) ??
+    (showtimeId
+      ? event.showtimes.find((item) => item.id === String(showtimeId))
+      : undefined) ??
     event.showtimes.find((item) => !item.soldOut) ??
     event.showtimes[0];
   if (!showtime) notFound();
 
-  return <BookingClient event={event} showtime={showtime} />;
+  const availability = await loadAvailability(showtime.id);
+
+  return (
+    <BookingClient
+      key={showtime.id}
+      event={event}
+      showtime={showtime}
+      availability={availability}
+    />
+  );
 }
