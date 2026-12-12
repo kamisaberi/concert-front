@@ -2,39 +2,79 @@
 
 import Image from 'next/image';
 import {ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, MapPin, Play} from 'lucide-react';
-import {useEffect, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
 import {Link} from '@/i18n/navigation';
 import {cn} from '@/lib/cn';
 import {homeHeroSlides, getEvent, getVenue} from '@/data/catalog';
 import {formatMonthDay, formatTime, pick} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
+import type {EventItem, LocalizedText} from '@/lib/types';
 
-export function HeroCarousel() {
+interface Slide {
+  eventSlug: string;
+  image: string;
+  eyebrow: LocalizedText;
+  title: LocalizedText;
+  description: LocalizedText;
+  cta: LocalizedText;
+  secondary: LocalizedText;
+  event?: EventItem;
+  venueName?: LocalizedText;
+}
+
+function localSlides(): Slide[] {
+  return homeHeroSlides.map((slide) => {
+    const event = getEvent(slide.eventSlug);
+    const venue = event ? getVenue(event.venueSlug) : undefined;
+    return {...slide, event, venueName: venue?.name};
+  });
+}
+
+function apiSlides(events: EventItem[]): Slide[] {
+  return events.slice(0, 3).map((event) => ({
+    eventSlug: event.slug,
+    image: event.banner || event.image,
+    eyebrow: event.organizer,
+    title: event.title,
+    description:
+      event.subtitle.fa || event.subtitle.en ? event.subtitle : event.genre,
+    cta: {fa: 'خرید بلیت', en: 'Book tickets'},
+    secondary: {fa: 'جزئیات اجرا', en: 'Event details'},
+    event,
+    venueName: event.venueName,
+  }));
+}
+
+export function HeroCarousel({events}: {events?: EventItem[]}) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('Home');
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  const slides = useMemo(
+    () => (events && events.length ? apiSlides(events) : localSlides()),
+    [events],
+  );
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || slides.length === 0) return;
     const timer = window.setInterval(
-      () => setActive((current) => (current + 1) % homeHeroSlides.length),
+      () => setActive((current) => (current + 1) % slides.length),
       7000,
     );
     return () => window.clearInterval(timer);
-  }, [paused]);
+  }, [paused, slides.length]);
 
-  const slide = homeHeroSlides[active];
-  const event = getEvent(slide.eventSlug);
-  const venue = event ? getVenue(event.venueSlug) : undefined;
+  const slide = slides[active % Math.max(slides.length, 1)];
+  const event = slide.event;
+  const venueName = slide.venueName;
 
   function next() {
-    setActive((current) => (current + 1) % homeHeroSlides.length);
+    setActive((current) => (current + 1) % slides.length);
   }
 
   function prev() {
-    setActive((current) => (current - 1 + homeHeroSlides.length) % homeHeroSlides.length);
+    setActive((current) => (current - 1 + slides.length) % slides.length);
   }
 
   return (
@@ -44,7 +84,7 @@ export function HeroCarousel() {
       onMouseLeave={() => setPaused(false)}
       aria-label={locale === 'fa' ? 'رویدادهای ویژه' : 'Featured events'}
     >
-      {homeHeroSlides.map((item, index) => (
+      {slides.map((item, index) => (
         <div
           key={item.eventSlug}
           className={cn(
@@ -100,10 +140,10 @@ export function HeroCarousel() {
                   {locale === 'fa' ? 'سانس' : 'Show'} {formatTime(event.showtimes[0].time, locale)}
                 </span>
               )}
-              {venue && (
+              {venueName && (
                 <span className="flex items-center gap-1.5">
                   <MapPin className="size-3.5 text-rose-300/80" />
-                  {pick(venue.name, locale)}
+                  {pick(venueName, locale)}
                 </span>
               )}
             </div>
@@ -141,7 +181,7 @@ export function HeroCarousel() {
               0{active + 1}
             </span>
             <div className="flex items-center gap-1.5">
-              {homeHeroSlides.map((item, index) => (
+              {slides.map((item, index) => (
                 <button
                   key={item.eventSlug}
                   type="button"
@@ -166,7 +206,7 @@ export function HeroCarousel() {
               ))}
             </div>
             <span className="font-display text-[11px] font-semibold text-white/30">
-              0{homeHeroSlides.length}
+              0{slides.length}
             </span>
           </div>
 

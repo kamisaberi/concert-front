@@ -5,11 +5,12 @@ import {Building2, MapPin, Search, Users} from 'lucide-react';
 import {useLocale, useTranslations} from 'next-intl';
 import {cn} from '@/lib/cn';
 import {VenueCard} from '@/components/site/venue-card';
-import {cities, venues} from '@/data/catalog';
+import {cities, venues as localVenues} from '@/data/catalog';
 import {formatNumber, pick} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
+import type {Venue} from '@/lib/types';
 
-export function VenuesClient() {
+export function VenuesClient({venues = localVenues}: {venues?: Venue[]}) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('Venues');
   const common = useTranslations('Common');

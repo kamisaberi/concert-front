@@ -13,6 +13,7 @@ import {
   DoorOpen,
   Flashlight,
   FlipHorizontal2,
+  Loader2,
   LogOut,
   MapPin,
   QrCode,
@@ -31,12 +32,7 @@ import {toast} from 'sonner';
 import {Link} from '@/i18n/navigation';
 import {LogoMark} from '@/components/brand/logo';
 import {LanguageSwitcher} from '@/components/site/language-switcher';
-import {
-  gateShowtimes,
-  scannerRecent,
-  scannerStaff,
-  scannerTicketLookup,
-} from '@/data/dashboard';
+import {apiFetchAuthed, ApiError} from '@/lib/api';
 import {cn} from '@/lib/cn';
 import {
   formatDate,
@@ -49,7 +45,19 @@ import {
 import type {AppLocale} from '@/i18n/routing';
 import type {LocalizedText} from '@/lib/types';
 
-type ScanStatus = 'valid' | 'duplicate' | 'invalid';
+type ScanStatus = 'valid' | 'duplicate' | 'wrong' | 'invalid';
+
+/** Showtime shape handed to the workstation by the scanner client. */
+export interface ScannerShowtime {
+  id: number;
+  event: LocalizedText;
+  venue: LocalizedText;
+  gate: string;
+  date: string;
+  time: string;
+  totalSold: number;
+  checkedIn: number;
+}
 
 interface ScanEntry {
   code: string;
@@ -58,13 +66,33 @@ interface ScanEntry {
   name: LocalizedText | null;
   tier: string | null;
   seat: string | null;
+  previousScanTime?: string | null;
   queued?: boolean;
 }
 
-const posterByEvent: Record<string, string> = {
-  'nasser-zeynali-live': '/images/poster-naser.jpg',
-  'benyamin-bahadori-night': '/images/poster-benyamin.jpg',
-};
+interface ScanResponse {
+  scan_result: 'VALID' | 'ALREADY_SCANNED' | 'WRONG_SHOWTIME' | 'INVALID';
+  ticket_code?: string | null;
+  ticket_tier?: string | null;
+  seat_label?: string | null;
+  attendee_name?: string | null;
+  previous_scan_time?: string | null;
+  gate?: string | null;
+  total_sold?: number;
+  checked_in_count?: number;
+}
+
+// Posters are matched by event title because the scanner API returns titles, not slugs.
+export function posterForEvent(event: LocalizedText) {
+  const title = `${event.fa} ${event.en}`.toLowerCase();
+  if (title.includes('ناصر') || title.includes('nasser') || title.includes('zeynali')) {
+    return '/images/poster-naser.jpg';
+  }
+  if (title.includes('بنیامین') || title.includes('benyamin')) {
+    return '/images/poster-benyamin.jpg';
+  }
+  return '/images/poster-show.jpg';
+}
 
 const demoSamples: {status: ScanStatus; code: string}[] = [
   {status: 'valid', code: 'ARY-5510-2284'},
@@ -75,19 +103,20 @@ const demoSamples: {status: ScanStatus; code: string}[] = [
 const statusLabelKey = {
   valid: 'validTitle',
   duplicate: 'duplicateTitle',
+  wrong: 'warningTitle',
   invalid: 'invalidTitle',
 } as const;
 
-function posterFor(eventSlug: string) {
-  return posterByEvent[eventSlug] ?? '/images/poster-show.jpg';
-}
-
 export function ScannerWorkstation({
-  showtimeId,
+  showtime,
+  staffName,
+  staffId,
   onEndShift,
   onChangePost,
 }: {
-  showtimeId: string;
+  showtime: ScannerShowtime;
+  staffName: LocalizedText;
+  staffId: string;
   onEndShift: () => void;
   onChangePost: () => void;
 }) {
@@ -95,11 +124,7 @@ export function ScannerWorkstation({
   const t = useTranslations('Scanner');
   const isFa = locale === 'fa';
 
-  const showtime = gateShowtimes.find((item) => item.id === showtimeId) ?? gateShowtimes[0];
-
-  const [scans, setScans] = useState<ScanEntry[]>(() =>
-    scannerRecent.map((scan) => ({...scan})),
-  );
+  const [scans, setScans] = useState<ScanEntry[]>([]);
   const [result, setResult] = useState<ScanEntry | null>(null);
   const [manualCode, setManualCode] = useState('');
   const [cameraOn, setCameraOn] = useState(true);
@@ -107,18 +132,13 @@ export function ScannerWorkstation({
   const [flipped, setFlipped] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [online, setOnline] = useState(true);
-  const [checkedIn, setCheckedIn] = useState(scannerStaff.scanned);
-  const [duplicateCount, setDuplicateCount] = useState(scannerStaff.duplicate);
-  const [lastSync, setLastSync] = useState(scannerRecent[0].time);
+  const [validating, setValidating] = useState(false);
+  const [checkedIn, setCheckedIn] = useState(showtime.checkedIn);
+  const [totalSold, setTotalSold] = useState(showtime.totalSold);
+  const [duplicateCount, setDuplicateCount] = useState(0);
+  const [lastSync, setLastSync] = useState('');
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const seenRef = useRef(
-    new Set(
-      scannerRecent
-        .filter((scan) => scan.status === 'valid')
-        .map((scan) => scan.code),
-    ),
-  );
 
   useEffect(() => {
     if (!result) return;
@@ -136,6 +156,19 @@ export function ScannerWorkstation({
       second: '2-digit',
       hour12: false,
     }).format(new Date());
+  }
+
+  /** Format a backend ISO timestamp (with `Z`) into the local clock used in the UI. */
+  function isoTime(iso: string | null | undefined) {
+    if (!iso) return '';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat(isFa ? 'fa-IR' : 'en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(date);
   }
 
   function playTone(status: ScanStatus) {
@@ -156,11 +189,13 @@ export function ScannerWorkstation({
       const oscillator = context.createOscillator();
       oscillator.type = status === 'invalid' ? 'sawtooth' : 'sine';
       oscillator.frequency.setValueAtTime(
-        status === 'valid' ? 760 : status === 'duplicate' ? 460 : 190,
+        status === 'valid' ? 760 : status === 'invalid' ? 190 : 460,
         now,
       );
       if (status === 'valid') oscillator.frequency.setValueAtTime(1140, now + 0.09);
-      if (status === 'duplicate') oscillator.frequency.setValueAtTime(380, now + 0.13);
+      if (status === 'duplicate' || status === 'wrong') {
+        oscillator.frequency.setValueAtTime(380, now + 0.13);
+      }
       oscillator.connect(gain);
       oscillator.start(now);
       oscillator.stop(now + 0.3);
@@ -172,39 +207,68 @@ export function ScannerWorkstation({
     }
   }
 
-  function validate(rawCode: string) {
-    const code = toEnglishDigits(rawCode).trim().toUpperCase().replace(/\s+/g, '');
-    if (!code) {
+  async function validate(rawCode: string) {
+    const value = toEnglishDigits(rawCode).trim();
+    if (!value) {
       inputRef.current?.focus();
       return;
     }
+    if (validating) return;
 
-    const lookup = scannerTicketLookup[code];
-    let status: ScanStatus;
-    if (!lookup) status = 'invalid';
-    else if (lookup.status === 'duplicate' || seenRef.current.has(code)) status = 'duplicate';
-    else status = 'valid';
+    setValidating(true);
+    let response: ScanResponse;
+    try {
+      response = await apiFetchAuthed<ScanResponse>('/scanner/validate', {
+        method: 'POST',
+        body: value.includes('|')
+          ? {showtime_id: showtime.id, qr_payload: value}
+          : {showtime_id: showtime.id, ticket_code: value.toUpperCase().replace(/\s+/g, '')},
+      });
+    } catch (error) {
+      setValidating(false);
+      toast.error(t('invalidTitle'), {
+        description: error instanceof ApiError ? error.message : t('invalidText'),
+      });
+      inputRef.current?.focus();
+      return;
+    }
+    setValidating(false);
 
+    const status: ScanStatus =
+      response.scan_result === 'VALID'
+        ? 'valid'
+        : response.scan_result === 'ALREADY_SCANNED'
+          ? 'duplicate'
+          : response.scan_result === 'WRONG_SHOWTIME'
+            ? 'wrong'
+            : 'invalid';
+
+    const code =
+      response.ticket_code ??
+      (value.includes('|') ? value : value.toUpperCase().replace(/\s+/g, ''));
     const timestamp = timeNow();
     const entry: ScanEntry = {
       code,
       time: timestamp,
       status,
-      name: lookup?.name ?? null,
-      tier: lookup?.tier ?? null,
-      seat: lookup?.seat ?? null,
-      queued: status === 'valid' ? !online : undefined,
+      name: response.attendee_name
+        ? {fa: response.attendee_name, en: response.attendee_name}
+        : null,
+      tier: response.ticket_tier ?? null,
+      seat: response.seat_label ?? null,
+      previousScanTime: response.previous_scan_time ?? null,
     };
 
+    if (typeof response.checked_in_count === 'number') setCheckedIn(response.checked_in_count);
+    if (typeof response.total_sold === 'number') setTotalSold(response.total_sold);
+
     if (status === 'valid') {
-      seenRef.current.add(code);
-      setCheckedIn((value) => Math.min(showtime.capacity, value + 1));
-      toast.success(t('scanSuccess'), {
-        description: online ? undefined : t('offlineQueued'),
-      });
+      toast.success(t('scanSuccess'));
     } else if (status === 'duplicate') {
       setDuplicateCount((value) => value + 1);
       toast.warning(t('duplicateTitle'), {description: t('duplicateText')});
+    } else if (status === 'wrong') {
+      toast.warning(t('warningTitle'), {description: t('warningText')});
     } else {
       toast.error(t('invalidTitle'), {description: t('invalidText')});
     }
@@ -227,17 +291,14 @@ export function ScannerWorkstation({
     setOnline(next);
     if (next) {
       setLastSync(timeNow());
-      setScans((previous) =>
-        previous.map((scan) => (scan.queued ? {...scan, queued: false} : scan)),
-      );
       toast.success(t('syncedBack'));
     } else {
       toast.info(t('offlineBanner'));
     }
   }
 
-  const remaining = Math.max(0, showtime.capacity - checkedIn);
-  const occupancy = Math.round((checkedIn / showtime.capacity) * 1000) / 10;
+  const remaining = Math.max(0, totalSold - checkedIn);
+  const occupancy = totalSold > 0 ? Math.round((checkedIn / totalSold) * 1000) / 10 : 0;
   const duplicateRate = Math.round((duplicateCount / Math.max(checkedIn, 1)) * 1000) / 10;
 
   const resultTitle =
@@ -245,13 +306,17 @@ export function ScannerWorkstation({
       ? t('validTitle')
       : result?.status === 'duplicate'
         ? t('duplicateTitle')
-        : t('invalidTitle');
+        : result?.status === 'wrong'
+          ? t('warningTitle')
+          : t('invalidTitle');
   const resultText =
     result?.status === 'valid'
       ? t('validText')
       : result?.status === 'duplicate'
         ? t('duplicateText')
-        : t('invalidText');
+        : result?.status === 'wrong'
+          ? t('warningText')
+          : t('invalidText');
 
   const controlClass =
     'inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[.03] px-2.5 text-[10px] font-medium text-muted transition hover:bg-white/[.06] hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 sm:px-3';
@@ -334,7 +399,7 @@ export function ScannerWorkstation({
                 {isFa ? 'ر' : 'R'}
               </span>
               <span className="hidden max-w-28 truncate text-[10px] font-medium text-zinc-400 xl:block">
-                {pick(scannerStaff.name, locale)}
+                {pick(staffName, locale)}
               </span>
             </span>
 
@@ -376,7 +441,7 @@ export function ScannerWorkstation({
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/10">
               <Image
-                src={posterFor(showtime.eventSlug)}
+                src={posterForEvent(showtime.event)}
                 alt=""
                 fill
                 className="object-cover"
@@ -909,7 +974,7 @@ export function ScannerWorkstation({
               {t('secureEntry')}
             </span>
             <span dir="ltr" className="font-mono text-zinc-700">
-              {scannerStaff.id}
+              {staffId}
             </span>
           </div>
         </div>

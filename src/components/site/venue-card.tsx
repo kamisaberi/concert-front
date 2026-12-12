@@ -21,7 +21,7 @@ export function VenueCard({
   priority?: boolean;
 }) {
   const city = getCity(venue.city);
-  const count = getUpcomingForVenue(venue.slug).length;
+  const count = venue.upcomingCount ?? getUpcomingForVenue(venue.slug).length;
 
   return (
     <Link

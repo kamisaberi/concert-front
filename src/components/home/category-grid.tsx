@@ -1,10 +1,10 @@
 import Image from 'next/image';
 import {ArrowUpRight, Film, Laugh, Music2, PartyPopper, Sparkles, Theater} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
-import {categories, events} from '@/data/catalog';
+import {categories, events as localEvents} from '@/data/catalog';
 import {formatNumber, pick} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
-import type {EventCategory} from '@/lib/types';
+import type {EventCategory, EventItem} from '@/lib/types';
 
 const icons = {
   cinema: Film,
@@ -15,7 +15,7 @@ const icons = {
   festival: PartyPopper,
 } satisfies Record<EventCategory, typeof Film>;
 
-export function CategoryGrid({locale}: {locale: AppLocale}) {
+export function CategoryGrid({locale, events = localEvents}: {locale: AppLocale; events?: EventItem[]}) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
       {categories.map((category, index) => {

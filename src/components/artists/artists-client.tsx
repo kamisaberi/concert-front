@@ -5,11 +5,12 @@ import {Music, Search, Users} from 'lucide-react';
 import {useLocale, useTranslations} from 'next-intl';
 import {cn} from '@/lib/cn';
 import {ArtistCard} from '@/components/site/artist-card';
-import {artists, cities} from '@/data/catalog';
+import {artists as localArtists, cities} from '@/data/catalog';
 import {formatNumber, pick, pickList} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
+import type {Artist} from '@/lib/types';
 
-export function ArtistsClient() {
+export function ArtistsClient({artists = localArtists}: {artists?: Artist[]}) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('Artists');
   const common = useTranslations('Common');

@@ -67,6 +67,7 @@ export function EventCard({
   priority?: boolean;
 }) {
   const venue = getVenue(event.venueSlug);
+  const venueName = event.venueName ?? venue?.name;
   const city = getCity(event.city);
   const lowest = getLowestPrice(event);
   const category = categoryLabels[event.category][locale];
@@ -109,7 +110,7 @@ export function EventCard({
               {pick(event.title, locale)}
             </h3>
             <p className="mt-1 line-clamp-1 text-xs text-muted">
-              {venue ? pick(venue.name, locale) : ''}
+              {venueName ? pick(venueName, locale) : ''}
             </p>
           </div>
           <div className="flex items-center justify-between gap-3">
@@ -211,7 +212,7 @@ export function EventCard({
                 <div className="text-[11px] leading-5 text-white/70">
                   <p className="flex items-center gap-1">
                     <MapPin className="size-3" />
-                    {venue ? pick(venue.name, locale) : pick(city.name, locale)}
+                    {venueName ? pick(venueName, locale) : pick(city.name, locale)}
                   </p>
                   <p className="font-medium text-white/90">
                     {event.showtimes[0]?.time
@@ -270,6 +271,7 @@ export function EventRow({
   locale: AppLocale;
 }) {
   const venue = getVenue(event.venueSlug);
+  const venueName = event.venueName ?? venue?.name;
   return (
     <Link
       href={`/events/${event.slug}`}
@@ -292,7 +294,7 @@ export function EventRow({
           <CalendarDays className="size-3" />
           {formatMonthDay(event.date, locale)}
           <span>·</span>
-          {venue ? pick(venue.name, locale) : ''}
+          {venueName ? pick(venueName, locale) : ''}
         </p>
       </div>
       <span className="hidden shrink-0 text-xs font-semibold text-muted sm:block">

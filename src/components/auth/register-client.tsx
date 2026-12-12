@@ -22,7 +22,8 @@ import {Link, useRouter} from '@/i18n/navigation';
 import {cn} from '@/lib/cn';
 import {cities} from '@/data/catalog';
 import {pick, toEnglishDigits, toPersianDigits} from '@/lib/format';
-import {useAuthStore} from '@/lib/auth-store';
+import {useAuthStore, mapApiUser} from '@/lib/auth-store';
+import {authApi, writeTokens, ApiError} from '@/lib/api';
 import type {AppLocale} from '@/i18n/routing';
 import {OtpInput} from './otp-input';
 
@@ -64,6 +65,7 @@ export function RegisterClient() {
   const [showPassword, setShowPassword] = useState(false);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const strength = useMemo(() => {
     const value = form.password;
@@ -77,6 +79,7 @@ export function RegisterClient() {
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({...current, [key]: value}));
     setErrors((current) => ({...current, [key]: undefined}));
+    setFormError('');
   }
 
   function validate(): boolean {
@@ -95,12 +98,33 @@ export function RegisterClient() {
     event.preventDefault();
     if (!validate()) return;
     setSending(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 900));
-    setSending(false);
-    setOtp('');
-    setOtpError('');
-    setStep('otp');
-    toast.success(isFa ? 'کد تأیید پیامک شد. کد پیش‌نمایش: ۱۲۳۴' : 'Verification code sent. Preview code: 1234');
+    setFormError('');
+    try {
+      const result = await authApi.registerEmail({
+        full_name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        preferred_lang: locale,
+        phone_number: toEnglishDigits(form.mobile).replace(/\s/g, ''),
+      });
+      writeTokens({
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+      });
+      signIn(mapApiUser(result.user));
+      toast.success(isFa ? 'حساب شما ساخته شد. خوش آمدید!' : 'Your account is ready. Welcome!');
+      router.replace('/account');
+    } catch (error) {
+      setFormError(
+        error instanceof ApiError
+          ? error.message
+          : isFa
+            ? 'ساخت حساب ناموفق بود.'
+            : 'Could not create the account.',
+      );
+    } finally {
+      setSending(false);
+    }
   }
 
   async function verifyOtp(event: FormEvent) {
@@ -343,6 +367,9 @@ export function RegisterClient() {
             {sending ? <Loader2 className="size-4 animate-spin" /> : <Smartphone className="size-4" />}
             {sending ? t('sending') : isFa ? 'ادامه و تأیید موبایل' : 'Continue to verify mobile'}
           </button>
+          {formError && (
+            <p role="alert" className="mt-2 text-center text-[10px] text-rose-400">{formError}</p>
+          )}
           <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[8px] text-zinc-600">
             <ShieldCheck className="size-3 text-emerald-400/70" />
             {t('secure')}

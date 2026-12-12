@@ -7,13 +7,12 @@ import {toast} from 'sonner';
 import {Link, useRouter} from '@/i18n/navigation';
 import {cn} from '@/lib/cn';
 import {toEnglishDigits, toPersianDigits} from '@/lib/format';
-import {useAuthStore} from '@/lib/auth-store';
+import {useAuthStore, mapApiUser} from '@/lib/auth-store';
+import {authApi, writeTokens, ApiError, type AuthResult} from '@/lib/api';
 import type {AppLocale} from '@/i18n/routing';
 import {OtpInput} from './otp-input';
 
 type Tab = 'sms' | 'email';
-
-const DEMO_OTP = '1234';
 
 function GoogleIcon() {
   return (
@@ -56,19 +55,36 @@ export function LoginClient() {
     return () => window.clearInterval(timer);
   }, [resendIn]);
 
-  function completeLogin(firstName: string, lastName: string, userMobile: string, userEmail: string) {
-    signIn({firstName, lastName, mobile: userMobile, email: userEmail, city: 'tehran'});
+  /** Resolve the post-login destination from a `?next=` return URL. */
+  function returnTarget() {
+    if (typeof window === 'undefined') return '/';
+    const raw = (new URLSearchParams(window.location.search).get('next') ?? '').trim();
+    if (!raw) return '/';
+    // The localized router adds the locale prefix itself, so strip a leading one.
+    const stripped = raw.replace(new RegExp(`^/${locale}(?=/|$)`), '');
+    return stripped && stripped.startsWith('/') ? stripped : '/';
+  }
+
+  function completeAuth(result: AuthResult) {
+    writeTokens({
+      access_token: result.access_token,
+      refresh_token: result.refresh_token,
+    });
+    signIn(mapApiUser(result.user));
     toast.success(t('loginSuccess'));
-    router.replace('/account');
+    router.push(returnTarget());
   }
 
   function completeDemoLogin() {
-    completeLogin(
-      isFa ? 'سارا' : 'Sara',
-      isFa ? 'احمدی' : 'Ahmadi',
-      '09121234567',
-      'sara.ahmadi@example.com',
-    );
+    signIn({
+      firstName: isFa ? 'سارا' : 'Sara',
+      lastName: isFa ? 'احمدی' : 'Ahmadi',
+      mobile: '09121234567',
+      email: 'sara.ahmadi@example.com',
+      city: 'tehran',
+    });
+    toast.success(t('loginSuccess'));
+    router.push(returnTarget());
   }
 
   async function sendCode(event?: React.FormEvent) {
@@ -80,14 +96,30 @@ export function LoginClient() {
     }
     setMobileError('');
     setSending(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 800));
-    setMobile(normalized);
-    setSending(false);
-    setOtp('');
-    setOtpError('');
-    setStep('otp');
-    setResendIn(30);
-    toast.success(isFa ? 'کد ورود پیامک شد. کد پیش‌نمایش: ۱۲۳۴' : 'Code sent. Preview code: 1234');
+    try {
+      const result = await authApi.requestOtp(normalized);
+      setMobile(normalized);
+      setOtp('');
+      setOtpError('');
+      setStep('otp');
+      setResendIn(30);
+      const hint = result.otp_hint || '1234';
+      toast.success(
+        isFa
+          ? `کد ورود پیامک شد. کد پیش‌نمایش: ${toPersianDigits(hint)}`
+          : `Code sent. Preview code: ${hint}`,
+      );
+    } catch (error) {
+      setMobileError(
+        error instanceof ApiError
+          ? error.message
+          : isFa
+            ? 'ارسال کد ناموفق بود.'
+            : 'Could not send the code.',
+      );
+    } finally {
+      setSending(false);
+    }
   }
 
   async function verifyOtp(event?: React.FormEvent) {
@@ -96,15 +128,16 @@ export function LoginClient() {
       setOtpError(isFa ? 'کد ۴ رقمی را کامل وارد کنید.' : 'Enter all 4 digits.');
       return;
     }
-    if (otp !== DEMO_OTP) {
-      setOtpError(t('invalidOtp'));
-      return;
-    }
     setOtpError('');
     setVerifying(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 900));
-    setVerifying(false);
-    completeDemoLogin();
+    try {
+      const result = await authApi.verifyOtp(mobile, otp, locale);
+      completeAuth(result);
+    } catch (error) {
+      setOtpError(error instanceof ApiError ? error.message : t('invalidOtp'));
+    } finally {
+      setVerifying(false);
+    }
   }
 
   async function loginWithEmail(event: React.FormEvent) {
@@ -116,7 +149,7 @@ export function LoginClient() {
     } else {
       setEmailError('');
     }
-    if (password.length < 8) {
+    if (!password) {
       setPasswordError(t('passwordPlaceholder'));
       invalid = true;
     } else {
@@ -125,9 +158,20 @@ export function LoginClient() {
     if (invalid) return;
 
     setEmailLoading(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 900));
-    setEmailLoading(false);
-    completeDemoLogin();
+    try {
+      const result = await authApi.loginEmail(email.trim(), password);
+      completeAuth(result);
+    } catch (error) {
+      setPasswordError(
+        error instanceof ApiError
+          ? error.message
+          : isFa
+            ? 'ورود ناموفق بود.'
+            : 'Sign-in failed.',
+      );
+    } finally {
+      setEmailLoading(false);
+    }
   }
 
   function switchTab(next: Tab) {

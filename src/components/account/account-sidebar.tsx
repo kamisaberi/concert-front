@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import {useLocale, useTranslations} from 'next-intl';
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -10,6 +11,7 @@ import {
   LifeBuoy,
   LogOut,
   ReceiptText,
+  RotateCw,
   Sparkles,
   Ticket,
   UserRound,
@@ -143,5 +145,61 @@ export function AccountSidebar() {
         {isFa ? 'خروج از حساب' : 'Sign out'}
       </button>
     </aside>
+  );
+}
+
+/**
+ * Friendly panel shown across the account area when there is no bearer token in
+ * local storage. Keeps the account pages from crashing on unauthenticated use.
+ */
+export function AccountSignInPrompt() {
+  const locale = useLocale() as AppLocale;
+  const isFa = locale === 'fa';
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-16 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-surface-2 text-zinc-600">
+        <UserRound className="size-6" />
+      </span>
+      <h2 className="mt-4 text-sm font-bold text-ink">
+        {isFa ? 'برای مشاهده این بخش وارد شوید' : 'Sign in to view this area'}
+      </h2>
+      <p className="mt-1.5 max-w-xs text-[10px] leading-6 text-muted">
+        {isFa
+          ? 'برای دیدن بلیت‌ها، سفارش‌ها و علاقه‌مندی‌هایتان ابتدا وارد حساب کاربری شوید.'
+          : 'Sign in to see your tickets, orders and saved events.'}
+      </p>
+      <Link href="/login" className="btn-base btn-primary mt-5 !h-9 !text-[10px]">
+        {isFa ? 'ورود به حساب' : 'Sign in'}
+      </Link>
+    </div>
+  );
+}
+
+/** Shared error state with an optional retry action for API-backed pages. */
+export function AccountErrorState({onRetry}: {onRetry?: () => void}) {
+  const locale = useLocale() as AppLocale;
+  const isFa = locale === 'fa';
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-16 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-surface-2 text-rose-300/70">
+        <AlertTriangle className="size-6" />
+      </span>
+      <h2 className="mt-4 text-sm font-bold text-ink">
+        {isFa ? 'بارگذاری اطلاعات ناموفق بود' : 'Could not load your data'}
+      </h2>
+      <p className="mt-1.5 max-w-xs text-[10px] leading-6 text-muted">
+        {isFa
+          ? 'اتصال به سرور برقرار نشد. لطفاً دوباره تلاش کنید.'
+          : "We couldn't reach the server. Please try again."}
+      </p>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="btn-base btn-primary mt-5 !h-9 !text-[10px]">
+          <RotateCw className="size-3.5" />
+          {isFa ? 'تلاش دوباره' : 'Try again'}
+        </button>
+      )}
+    </div>
   );
 }

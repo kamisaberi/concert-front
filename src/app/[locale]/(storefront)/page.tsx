@@ -24,18 +24,8 @@ import {VenueCard} from '@/components/site/venue-card';
 import {ArtistCard} from '@/components/site/artist-card';
 import {Badge} from '@/components/ui/badge';
 import {NewsletterForm} from '@/components/site/newsletter-form';
-import {
-  artists,
-  events,
-  getCity,
-  getEvent,
-  getLowestPrice,
-  getPremiumEvents,
-  getTrendingEvents,
-  getUpcomingEvents,
-  getVenue,
-  venues,
-} from '@/data/catalog';
+import {getCity, getLowestPrice} from '@/data/catalog';
+import {loadEvents, loadHome} from '@/lib/api-server';
 import {
   formatMonthDay,
   formatNumber,
@@ -75,18 +65,22 @@ export default async function HomePage({
   setRequestLocale(locale);
   const t = await getTranslations('Home');
 
-  const trending = getTrendingEvents(5);
-  const premium = getPremiumEvents()[0] ?? getEvent('celebrity-dinner')!;
-  const premiumVenue = getVenue(premium.venueSlug);
-  const cinemaEvents = events.filter((event) => event.category === 'cinema');
+  const [home, allEvents] = await Promise.all([
+    loadHome(),
+    loadEvents({limit: 60}),
+  ]);
+  const trending = home.trending.slice(0, 5);
+  const premium = (home.vip[0] ?? home.featured[0] ?? allEvents[0])!;
+  const premiumVenueName = premium.venueName;
+  const cinemaEvents = home.cinema;
   const featuredCinema = cinemaEvents[0];
-  const upcoming = getUpcomingEvents(3);
-  const featuredVenues = venues.slice(0, 4);
-  const featuredArtists = artists.slice(0, 5);
+  const upcoming = (home.featured.length ? home.featured : allEvents).slice(0, 3);
+  const featuredVenues = home.venues.slice(0, 4);
+  const featuredArtists = home.artists.slice(0, 6);
 
   return (
     <div className="overflow-hidden">
-      <HeroCarousel />
+      <HeroCarousel events={home.trending.length ? home.trending : home.featured} />
       <QuickSearch />
 
       <section className="container-page mt-16 sm:mt-20">
@@ -95,7 +89,7 @@ export default async function HomePage({
           title={t('categoriesTitle')}
           subtitle={t('categoriesSubtitle')}
         />
-        <CategoryGrid locale={locale} />
+        <CategoryGrid locale={locale} events={allEvents} />
       </section>
 
       <section className="container-page mt-20 sm:mt-24">
@@ -171,7 +165,7 @@ export default async function HomePage({
               </div>
               <div className="mt-7 flex items-center gap-3 border-t border-white/[.08] pt-5">
                 <div className="flex -space-x-2 rtl:space-x-reverse">
-                  {artists.slice(0, 3).map((artist) => (
+                  {featuredArtists.slice(0, 3).map((artist) => (
                     <span
                       key={artist.slug}
                       className="relative size-7 overflow-hidden rounded-full border-2 border-[#0e0d10]"
@@ -207,7 +201,7 @@ export default async function HomePage({
                       {pick(premium.title, locale)}
                     </p>
                     <p className="mt-0.5 truncate text-[10px] text-white/50">
-                      {formatMonthDay(premium.date, locale)} · {premiumVenue ? pick(premiumVenue.name, locale) : ''}
+                      {formatMonthDay(premium.date, locale)} · {premiumVenueName ? pick(premiumVenueName, locale) : ''}
                     </p>
                   </div>
                 </div>
@@ -461,7 +455,6 @@ export default async function HomePage({
         </div>
         <div className="mt-6 grid gap-3 md:grid-cols-3">
           {upcoming.map((event) => {
-            const venue = getVenue(event.venueSlug);
             return (
               <Link
                 key={event.slug}
@@ -485,7 +478,7 @@ export default async function HomePage({
                     {pick(event.title, locale)}
                   </h3>
                   <p className="mt-1 line-clamp-1 text-[10px] text-muted">
-                    {venue ? pick(venue.name, locale) : ''} · {pick(getCity(event.city).name, locale)}
+                    {event.venueName ? pick(event.venueName, locale) : ''} · {pick(getCity(event.city).name, locale)}
                   </p>
                 </div>
                 <ArrowUpRight className="size-4 shrink-0 text-muted-2 transition group-hover:text-white rtl:-rotate-90" />

@@ -12,17 +12,18 @@ import {useEffect, useMemo, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
 import {useSearchParams} from 'next/navigation';
 import {EventCard} from '@/components/site/event-card';
-import {categories, cities, events, getLowestPrice} from '@/data/catalog';
+import {categories, cities, events as localEvents, getLowestPrice} from '@/data/catalog';
 import {cn} from '@/lib/cn';
 import {formatNumber, pick} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
+import type {EventItem} from '@/lib/types';
 
 type Sort = 'recommended' | 'soonest' | 'price-low' | 'popular';
 
 function isInDateWindow(date: string, window: string) {
   if (!window) return true;
   const target = new Date(`${date}T12:00:00`);
-  const now = new Date('2026-12-12T12:00:00');
+  const now = new Date();
   const diff = target.getTime() - now.getTime();
   const days = diff / (1000 * 60 * 60 * 24);
   if (window === 'this-week') return days >= 0 && days <= 7;
@@ -34,7 +35,7 @@ function isInDateWindow(date: string, window: string) {
   return true;
 }
 
-export function ExploreClient() {
+export function ExploreClient({events = localEvents}: {events?: EventItem[]}) {
   const locale = useLocale() as AppLocale;
   const t = useTranslations('Explore');
   const common = useTranslations('Common');

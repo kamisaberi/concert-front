@@ -57,6 +57,11 @@ export function SiteHeader() {
   const [announcementVisible, setAnnouncementVisible] = useState(true);
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
+  const hydrate = useAuthStore((state) => state.hydrate);
+
+  useEffect(() => {
+    if (!user) void hydrate();
+  }, [hydrate, user]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -78,13 +83,22 @@ export function SiteHeader() {
 
   function signOutDemo() {
     signOut();
-    toast.success(locale === 'fa' ? 'از حساب خارج شدید (نسخه نمایشی)' : 'Signed out (demo mode)');
+    toast.success(locale === 'fa' ? 'از حساب خارج شدید.' : 'You have been signed out.');
     router.push(`/${locale}/login`);
   }
 
-  const accountName = user ? `${user.firstName} ${user.lastName}` : '';
+  const accountName = user ? `${user.firstName} ${user.lastName}`.trim() : '';
+  const accountContact = user ? user.email || user.mobile : '';
   const accountInitials = user
-    ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`
+    ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
+    : '';
+  const accountRole = user?.role
+    ? ({
+        admin: locale === 'fa' ? 'مدیر' : 'Admin',
+        organizer: locale === 'fa' ? 'برگزارکننده' : 'Organizer',
+        gate_staff: locale === 'fa' ? 'کارشناس گیت' : 'Gate staff',
+        customer: locale === 'fa' ? 'کاربر' : 'Customer',
+      } as Record<string, string>)[user.role] ?? user.role
     : '';
 
   const active = (href: string) =>
@@ -260,11 +274,11 @@ export function SiteHeader() {
                       {accountName}
                     </p>
                     <p dir="ltr" className="mt-0.5 truncate text-start text-[11px] text-zinc-500">
-                      {user.email}
+                      {accountContact}
                     </p>
                     <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 text-[9px] font-semibold text-amber-300">
                       <Sparkles className="size-2.5" />
-                      {locale === 'fa' ? 'عضو آریوتیک پلاس' : 'Aryotik Plus member'}
+                      {accountRole || (locale === 'fa' ? 'عضو آریوتیک پلاس' : 'Aryotik Plus member')}
                     </span>
                   </div>
                   <div className="py-1">

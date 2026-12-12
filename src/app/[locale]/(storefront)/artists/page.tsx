@@ -3,7 +3,7 @@ import type {Metadata} from 'next';
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {BadgeCheck, Star} from 'lucide-react';
 import {ArtistsClient} from '@/components/artists/artists-client';
-import {artists} from '@/data/catalog';
+import {loadArtists} from '@/lib/api-server';
 import {formatNumber, pick} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
 
@@ -34,6 +34,7 @@ export default async function ArtistsPage({
   const locale = rawLocale as AppLocale;
   setRequestLocale(locale);
   const t = await getTranslations({locale, namespace: 'Artists'});
+  const artists = await loadArtists();
   const featured = artists.slice(0, 3);
   const totalFollowers = artists.reduce((sum, artist) => sum + Number(artist.followers), 0);
 
@@ -115,7 +116,7 @@ export default async function ArtistsPage({
       </section>
 
       <div className="container-page py-9">
-        <ArtistsClient />
+        <ArtistsClient artists={artists} />
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import {Suspense} from 'react';
 import {Compass, MapPin, Sparkles, Ticket} from 'lucide-react';
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {ExploreClient} from '@/components/explore/explore-client';
-import {events, venues} from '@/data/catalog';
+import {loadEvents, loadVenues} from '@/lib/api-server';
 import {formatNumber} from '@/lib/format';
 import type {AppLocale} from '@/i18n/routing';
 
@@ -37,6 +37,11 @@ export default async function ExplorePage({
   const locale = rawLocale as AppLocale;
   setRequestLocale(locale);
   const t = await getTranslations('Explore');
+  const [apiEvents, apiVenues] = await Promise.all([
+    loadEvents({limit: 60, sort: 'recommended'}),
+    loadVenues(),
+  ]);
+  const cityCount = new Set(apiEvents.map((event) => event.city)).size;
 
   return (
     <div>
@@ -58,17 +63,17 @@ export default async function ExplorePage({
               {[
                 {
                   icon: Ticket,
-                  value: formatNumber(events.length * 47, locale),
+                  value: formatNumber(apiEvents.length * 47, locale),
                   label: locale === 'fa' ? 'بلیت این هفته' : 'tickets this week',
                 },
                 {
                   icon: Compass,
-                  value: formatNumber(venues.length, locale),
+                  value: formatNumber(apiVenues.length, locale),
                   label: locale === 'fa' ? 'سالن فعال' : 'active venues',
                 },
                 {
                   icon: MapPin,
-                  value: formatNumber(6, locale),
+                  value: formatNumber(cityCount, locale),
                   label: locale === 'fa' ? 'شهر' : 'cities',
                 },
               ].map((stat) => {
@@ -98,7 +103,7 @@ export default async function ExplorePage({
           </div>
         }
       >
-        <ExploreClient />
+        <ExploreClient events={apiEvents} />
       </Suspense>
     </div>
   );

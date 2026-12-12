@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {getTranslations, setRequestLocale} from 'next-intl/server';
 import {MapPin} from 'lucide-react';
 import {VenuesClient} from '@/components/venues/venues-client';
+import {loadVenues} from '@/lib/api-server';
 import type {AppLocale} from '@/i18n/routing';
 
 export async function generateMetadata({
@@ -31,6 +32,7 @@ export default async function VenuesPage({
   const locale = rawLocale as AppLocale;
   setRequestLocale(locale);
   const t = await getTranslations({locale, namespace: 'Venues'});
+  const venues = await loadVenues();
 
   return (
     <div>
@@ -52,7 +54,7 @@ export default async function VenuesPage({
       </section>
 
       <div className="container-page py-9">
-        <VenuesClient />
+        <VenuesClient venues={venues} />
       </div>
     </div>
   );

@@ -74,6 +74,8 @@ export interface EventItem {
   category: EventCategory;
   city: CityKey;
   venueSlug: string;
+  /** API-provided venue name (lets cards render without a global lookup). */
+  venueName?: LocalizedText;
   artistSlugs: string[];
   date: string;
   endDate?: string;
@@ -105,6 +107,7 @@ export interface Venue extends VenueRef {
   mapUrl: string;
   phone: string;
   upcomingEventSlugs: string[];
+  upcomingCount?: number;
 }
 
 export interface Artist extends ArtistRef {
@@ -114,6 +117,7 @@ export interface Artist extends ArtistRef {
   gallery: string[];
   genres: LocalizedList;
   verified: boolean;
+  upcomingCount?: number;
 }
 
 export interface CategoryDefinition {

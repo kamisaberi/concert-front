@@ -18,7 +18,7 @@ export function ArtistCard({
   variant?: 'portrait' | 'row';
   className?: string;
 }) {
-  const upcoming = getUpcomingForArtist(artist.slug).length;
+  const upcoming = artist.upcomingCount ?? getUpcomingForArtist(artist.slug).length;
   const city = getCity(artist.city);
 
   if (variant === 'row') {
