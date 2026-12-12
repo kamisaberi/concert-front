@@ -38,8 +38,8 @@ export default async function TermsPage({
       updated={t('termsUpdated')}
       intro={
         locale === 'fa'
-          ? 'این قوانین رابطه میان شما، ملوتیک و برگزارکننده را روشن می‌کند. لطفاً پیش از خرید بلیت آن را بخوانید.'
-          : 'These terms set out the relationship between you, Melotik and the organizer. Please read them before buying a ticket.'
+          ? 'این قوانین رابطه میان شما، آریوتیک و برگزارکننده را روشن می‌کند. لطفاً پیش از خرید بلیت آن را بخوانید.'
+          : 'These terms set out the relationship between you, Aryotik and the organizer. Please read them before buying a ticket.'
       }
       sections={termsSections}
     />

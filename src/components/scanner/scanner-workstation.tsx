@@ -67,9 +67,9 @@ const posterByEvent: Record<string, string> = {
 };
 
 const demoSamples: {status: ScanStatus; code: string}[] = [
-  {status: 'valid', code: 'MLK-5510-2284'},
-  {status: 'duplicate', code: 'MLK-7712-0099'},
-  {status: 'invalid', code: 'MLK-0000-1111'},
+  {status: 'valid', code: 'ARY-5510-2284'},
+  {status: 'duplicate', code: 'ARY-7712-0099'},
+  {status: 'invalid', code: 'ARY-0000-1111'},
 ];
 
 const statusLabelKey = {
@@ -266,7 +266,7 @@ export function ScannerWorkstation({
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/"
-              aria-label={isFa ? 'ملوتیک — صفحه اصلی' : 'Melotik — Home'}
+              aria-label={isFa ? 'آریوتیک — صفحه اصلی' : 'Aryotik — Home'}
               className="shrink-0"
             >
               <LogoMark className="size-9 rounded-[0.7rem]" />
@@ -900,7 +900,7 @@ export function ScannerWorkstation({
       <footer className="relative z-10 border-t border-white/[.06]">
         <div className="mx-auto flex w-full max-w-[1380px] flex-col items-center justify-between gap-2 px-3 py-3.5 text-[8px] text-zinc-600 sm:flex-row sm:px-5 lg:px-7">
           <p>
-            {isFa ? '© ۱۴۰۵ ملوتیک — نسخه نمایشی' : '© 2026 Melotik — demo build'} ·{' '}
+            {isFa ? '© ۱۴۰۵ آریوتیک — نسخه نمایشی' : '© 2026 Aryotik — demo build'} ·{' '}
             {t('demoNote')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">

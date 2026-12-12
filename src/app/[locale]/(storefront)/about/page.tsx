@@ -85,7 +85,7 @@ export default async function AboutPage({
             <div className="mk-media relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-white/10">
               <Image
                 src="/images/hero-concert.jpg"
-                alt={locale === 'fa' ? 'شب کنسرت ملوتیک' : 'A Melotik concert night'}
+                alt={locale === 'fa' ? 'شب کنسرت آریوتیک' : 'A Aryotik concert night'}
                 fill
                 priority
                 className="object-cover"
@@ -234,8 +234,8 @@ export default async function AboutPage({
                 ? 'ما دسترس‌پذیری را یک ویژگی نمی‌دانیم؛ بخشی از تجربه‌ای می‌دانیم که باید برای همه کار کند.'
                 : 'We do not treat accessibility as a feature. It is part of an experience that must work for everyone.'}
             </p>
-            <a href="mailto:accessibility@melotik.com" className="btn-base btn-outline mt-5 !h-9 !text-[10px]">
-              accessibility@melotik.com
+            <a href="mailto:accessibility@aryotik.com" className="btn-base btn-outline mt-5 !h-9 !text-[10px]">
+              accessibility@aryotik.com
             </a>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -260,7 +260,7 @@ export default async function AboutPage({
             <p className="mt-3 text-sm leading-7 text-zinc-300">{t('contactSubtitle')}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <Link href="/partner" className="btn-base btn-primary">
-                {locale === 'fa' ? 'همکاری با ملوتیک' : 'Partner with Melotik'}
+                {locale === 'fa' ? 'همکاری با آریوتیک' : 'Partner with Aryotik'}
               </Link>
               <Link
                 href="/contact"

@@ -23,8 +23,8 @@ export function ETicket({
   index: number;
   locale: AppLocale;
 }) {
-  const ticketCode = `${order.id.replace('MLK-', 'MLK-')}-${String(index + 1).padStart(2, '0')}`;
-  const qrValue = `MELOTIK|${ticketCode}|${order.eventSlug}|${order.showtimeId}`;
+  const ticketCode = `${order.id.replace('ARY-', 'ARY-')}-${String(index + 1).padStart(2, '0')}`;
+  const qrValue = `ARYOTIK|${ticketCode}|${order.eventSlug}|${order.showtimeId}`;
   const seatLabel =
     line.kind === 'seat'
       ? locale === 'fa'
@@ -39,7 +39,7 @@ export function ETicket({
           <span className="flex size-6 items-center justify-center rounded-md bg-rose-500 text-[10px] font-black text-white">
             M
           </span>
-          <span className="font-display text-[10px] font-bold tracking-wide text-ink">MELOTIK</span>
+          <span className="font-display text-[10px] font-bold tracking-wide text-ink">ARYOTIK</span>
         </div>
         <span className="font-mono text-[9px] text-muted-2" dir="ltr">
           {ticketCode}

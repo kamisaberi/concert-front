@@ -72,7 +72,7 @@ export default async function CategoryPage({
       itemListElement: events.map((event, index) => ({
         '@type': 'ListItem',
         position: index + 1,
-        url: `https://melotik.com/${locale}/events/${event.slug}`,
+        url: `https://aryotik.com/${locale}/events/${event.slug}`,
         name: pick(event.title, locale),
       })),
     },

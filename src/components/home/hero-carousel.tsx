@@ -193,7 +193,7 @@ export function HeroCarousel() {
         <div className="absolute end-5 top-1/2 hidden -translate-y-1/2 xl:flex">
           <div className="flex flex-col items-center gap-3">
             <span className="writing-vertical text-[9px] uppercase tracking-[0.3em] text-white/25">
-              Melotik · Live culture
+              Aryotik · Live culture
             </span>
             <span className="h-14 w-px bg-gradient-to-b from-white/30 to-transparent" />
           </div>

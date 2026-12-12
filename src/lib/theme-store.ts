@@ -14,13 +14,13 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: 'dark',
+      theme: 'light',
       setTheme: (theme) => set({theme}),
       toggleTheme: () =>
         set((state) => ({theme: state.theme === 'dark' ? 'light' : 'dark'})),
     }),
     {
-      name: 'melotik-theme',
+      name: 'aryotik-theme',
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
     },

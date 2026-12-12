@@ -36,13 +36,13 @@ interface Settings {
 
 const defaults: Settings = {
   psp: 'mellat',
-  terminalId: 'MLK-SHK-884012',
-  callbackUrl: 'https://melotik.com/checkout/result',
+  terminalId: 'ARY-SHK-884012',
+  callbackUrl: 'https://aryotik.com/checkout/result',
   sandbox: true,
   lockDuration: '10',
   serviceFee: '3',
   maxTickets: '8',
-  smsOtp: 'کد ورود شما به ملوتیک: {code}\nاعتبار: ۲ دقیقه',
+  smsOtp: 'کد ورود شما به آریوتیک: {code}\nاعتبار: ۲ دقیقه',
   smsTicket: 'بلیت شما برای {event} صادر شد.\nکد ورود: {code}',
   smsReminder: 'یادآوری: {event} امشب ساعت {time} آغاز می‌شود. درب‌ها ۳۰ دقیقه قبل باز می‌شوند.',
   twoFactor: true,
@@ -68,7 +68,7 @@ export function AdminSettingsClient() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    const raw = window.localStorage.getItem('melotik-platform-settings');
+    const raw = window.localStorage.getItem('aryotik-platform-settings');
     if (!raw) return;
     try {
       setSettings({...defaults, ...(JSON.parse(raw) as Partial<Settings>)});
@@ -83,14 +83,14 @@ export function AdminSettingsClient() {
   }
 
   function save() {
-    window.localStorage.setItem('melotik-platform-settings', JSON.stringify(settings));
+    window.localStorage.setItem('aryotik-platform-settings', JSON.stringify(settings));
     setSaved(true);
     toast.success(t('settingsSaved'), {description: t('settingsSavedText')});
   }
 
   function reset() {
     setSettings(defaults);
-    window.localStorage.removeItem('melotik-platform-settings');
+    window.localStorage.removeItem('aryotik-platform-settings');
     setSaved(false);
     toast.success(isFa ? 'تنظیمات نمایشی بازنشانی شد.' : 'Demo settings reset.');
   }
@@ -315,7 +315,7 @@ export function AdminSettingsClient() {
 
         <div className="flex items-center gap-1.5 text-[7px] text-muted-2">
           <Percent className="size-3" />
-          {isFa ? 'تنظیمات نمایشی ملوتیک · بدون اتصال به سرور' : 'Melotik demo settings · no server connection'}
+          {isFa ? 'تنظیمات نمایشی آریوتیک · بدون اتصال به سرور' : 'Aryotik demo settings · no server connection'}
         </div>
       </div>
     </div>

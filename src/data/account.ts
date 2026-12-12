@@ -10,14 +10,14 @@ export const demoUser = {
   memberSince: '2023-02-18',
   points: 1280,
   avatar: '/images/artist-7.jpg',
-  plan: {fa: 'ملوتیک پلاس', en: 'Melotik Plus'} satisfies LocalizedText,
+  plan: {fa: 'آریوتیک پلاس', en: 'Aryotik Plus'} satisfies LocalizedText,
 };
 
 export const accountTickets: AccountTicket[] = [
   {
     id: 'TKT-8421-9902',
     eventSlug: 'nasser-zeynali-live',
-    orderId: 'MLK-24081',
+    orderId: 'ARY-24081',
     date: '2026-12-18',
     time: '21:30',
     venue: 'espinas-palace',
@@ -26,13 +26,13 @@ export const accountTickets: AccountTicket[] = [
     seat: '14',
     tier: {fa: 'بلیت CIP', en: 'CIP experience'},
     status: 'upcoming',
-    qrValue: 'MLK-8421-9902',
+    qrValue: 'ARY-8421-9902',
     gate: 'A',
   },
   {
     id: 'TKT-2280-5411',
     eventSlug: 'zari-khanom-3',
-    orderId: 'MLK-23984',
+    orderId: 'ARY-23984',
     date: '2026-12-19',
     time: '19:00',
     venue: 'areke-iranian',
@@ -41,13 +41,13 @@ export const accountTickets: AccountTicket[] = [
     seat: '7',
     tier: {fa: 'بلیت ویژه', en: 'VIP seat'},
     status: 'upcoming',
-    qrValue: 'MLK-2280-5411',
+    qrValue: 'ARY-2280-5411',
     gate: 'Main',
   },
   {
     id: 'TKT-1104-7780',
     eventSlug: 'reza-bahram-isfahan',
-    orderId: 'MLK-23618',
+    orderId: 'ARY-23618',
     date: '2026-12-24',
     time: '20:30',
     venue: 'isfahan-city-center',
@@ -56,13 +56,13 @@ export const accountTickets: AccountTicket[] = [
     seat: '18',
     tier: {fa: 'رده عادی', en: 'Regular'},
     status: 'upcoming',
-    qrValue: 'MLK-1104-7780',
+    qrValue: 'ARY-1104-7780',
     gate: 'B',
   },
   {
     id: 'TKT-0902-6612',
     eventSlug: 'last-frame',
-    orderId: 'MLK-22814',
+    orderId: 'ARY-22814',
     date: '2026-11-28',
     time: '20:00',
     venue: 'iran-mall-cinema',
@@ -71,13 +71,13 @@ export const accountTickets: AccountTicket[] = [
     seat: '5',
     tier: {fa: 'صندلی لانژ', en: 'Lounge seat'},
     status: 'past',
-    qrValue: 'MLK-0902-6612',
+    qrValue: 'ARY-0902-6612',
     gate: 'Cinema 3',
   },
   {
     id: 'TKT-0688-4419',
     eventSlug: 'shab-show',
-    orderId: 'MLK-22401',
+    orderId: 'ARY-22401',
     date: '2026-11-07',
     time: '21:00',
     venue: 'rudaki-hall',
@@ -86,14 +86,14 @@ export const accountTickets: AccountTicket[] = [
     seat: '3',
     tier: {fa: 'بلیت ویژه', en: 'VIP seat'},
     status: 'past',
-    qrValue: 'MLK-0688-4419',
+    qrValue: 'ARY-0688-4419',
     gate: 'Main',
   },
 ];
 
 export const orderHistory: OrderRecord[] = [
   {
-    id: 'MLK-24081',
+    id: 'ARY-24081',
     eventSlug: 'nasser-zeynali-live',
     date: '2026-12-11',
     amount: 4400000,
@@ -103,7 +103,7 @@ export const orderHistory: OrderRecord[] = [
     ticketCount: 2,
   },
   {
-    id: 'MLK-23984',
+    id: 'ARY-23984',
     eventSlug: 'zari-khanom-3',
     date: '2026-12-08',
     amount: 1240000,
@@ -113,7 +113,7 @@ export const orderHistory: OrderRecord[] = [
     ticketCount: 2,
   },
   {
-    id: 'MLK-23618',
+    id: 'ARY-23618',
     eventSlug: 'reza-bahram-isfahan',
     date: '2026-11-29',
     amount: 2360000,
@@ -123,7 +123,7 @@ export const orderHistory: OrderRecord[] = [
     ticketCount: 2,
   },
   {
-    id: 'MLK-22814',
+    id: 'ARY-22814',
     eventSlug: 'last-frame',
     date: '2026-11-21',
     amount: 520000,
@@ -133,7 +133,7 @@ export const orderHistory: OrderRecord[] = [
     ticketCount: 2,
   },
   {
-    id: 'MLK-22401',
+    id: 'ARY-22401',
     eventSlug: 'shab-show',
     date: '2026-10-31',
     amount: 900000,

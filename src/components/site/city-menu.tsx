@@ -17,13 +17,13 @@ export function CityMenu({className}: {className?: string}) {
   const [city, setCity] = useState<CityKey>('tehran');
 
   useEffect(() => {
-    const saved = window.localStorage.getItem('melotik-city') as CityKey | null;
+    const saved = window.localStorage.getItem('aryotik-city') as CityKey | null;
     if (saved && cities.some((item) => item.key === saved)) setCity(saved);
   }, []);
 
   function choose(next: CityKey) {
     setCity(next);
-    window.localStorage.setItem('melotik-city', next);
+    window.localStorage.setItem('aryotik-city', next);
     const item = cities.find((candidate) => candidate.key === next);
     toast.success(
       locale === 'fa'

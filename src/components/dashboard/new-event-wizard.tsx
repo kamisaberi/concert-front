@@ -939,7 +939,7 @@ export function NewEventWizard({editSlug}: {editSlug?: string}) {
                     <p className="text-[12px] font-bold text-ink">{formatToman(potentialRevenue, locale)}</p>
                   </div>
                   <div className="mt-2 flex items-center justify-between border-t border-line pt-2 text-[8px] text-muted-2">
-                    <span>{isFa ? 'کمیسیون ملوتیک (۱۵٪)' : 'Melotik commission (15%)'}</span>
+                    <span>{isFa ? 'کمیسیون آریوتیک (۱۵٪)' : 'Aryotik commission (15%)'}</span>
                     <span>{formatToman(Math.round(potentialRevenue * 0.15), locale)}</span>
                   </div>
                   <div className="mt-1 flex items-center justify-between text-[8px] font-semibold text-emerald-600">
@@ -957,8 +957,8 @@ export function NewEventWizard({editSlug}: {editSlug?: string}) {
                   />
                   <span className="text-[8px] leading-4 text-muted">
                     {isFa
-                      ? 'تأیید می‌کنم اطلاعات رویداد و مجوزهای اجرا صحیح است و با قوانین بلیت‌فروشی ملوتیک موافقم.'
-                      : 'I confirm the event details and performance permits are accurate, and I agree to Melotik’s ticketing terms.'}
+                      ? 'تأیید می‌کنم اطلاعات رویداد و مجوزهای اجرا صحیح است و با قوانین بلیت‌فروشی آریوتیک موافقم.'
+                      : 'I confirm the event details and performance permits are accurate, and I agree to Aryotik’s ticketing terms.'}
                   </span>
                 </label>
 

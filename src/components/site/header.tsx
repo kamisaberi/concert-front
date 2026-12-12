@@ -185,7 +185,7 @@ export function SiteHeader() {
                   {[
                     {href: '/categories/comedy', label: t('comedy')},
                     {href: '/categories/festivals', label: t('festivals')},
-                    {href: '/about', label: locale === 'fa' ? 'درباره ملوتیک' : 'About Melotik'},
+                    {href: '/about', label: locale === 'fa' ? 'درباره آریوتیک' : 'About Aryotik'},
                     {href: '/faq', label: locale === 'fa' ? 'پرسش‌های متداول' : 'FAQ'},
                     {href: '/partner', label: locale === 'fa' ? 'همکاری با ما' : 'Partner with us'},
                   ].map((item) => (
@@ -264,7 +264,7 @@ export function SiteHeader() {
                     </p>
                     <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 text-[9px] font-semibold text-amber-300">
                       <Sparkles className="size-2.5" />
-                      {locale === 'fa' ? 'عضو ملوتیک پلاس' : 'Melotik Plus member'}
+                      {locale === 'fa' ? 'عضو آریوتیک پلاس' : 'Aryotik Plus member'}
                     </span>
                   </div>
                   <div className="py-1">
@@ -430,7 +430,7 @@ export function SiteHeader() {
                 {tHeader('becomePartner')}
               </Link>
               <p className="mt-4 text-center text-[10px] text-zinc-600">
-                {locale === 'fa' ? 'ملوتیک — نسخه نمایشی' : 'Melotik — demo build'}
+                {locale === 'fa' ? 'آریوتیک — نسخه نمایشی' : 'Aryotik — demo build'}
               </p>
             </div>
           </Dialog.Content>

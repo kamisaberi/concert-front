@@ -470,7 +470,7 @@ export function AccountProfileClient() {
               <div className="mt-2 space-y-2">
                 {[
                   {icon: Laptop, name: isFa ? 'کروم · ویندوز' : 'Chrome · Windows', meta: isFa ? 'تهران · همین حالا' : 'Tehran · active now'},
-                  {icon: MonitorSmartphone, name: isFa ? 'اپلیکیشن ملوتیک · آیفون' : 'Melotik app · iPhone', meta: isFa ? 'آخرین ورود ۳ روز پیش' : 'Last seen 3 days ago'},
+                  {icon: MonitorSmartphone, name: isFa ? 'اپلیکیشن آریوتیک · آیفون' : 'Aryotik app · iPhone', meta: isFa ? 'آخرین ورود ۳ روز پیش' : 'Last seen 3 days ago'},
                 ].map((session) => {
                   const Icon = session.icon;
                   return (

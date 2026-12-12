@@ -60,7 +60,7 @@ export const useOrderStore = create<OrderState>()(
         const now = Date.now();
         const order: StoredOrder = {
           ...input,
-          id: `MLK-${String(now).slice(-6)}`,
+          id: `ARY-${String(now).slice(-6)}`,
           paymentRef: `Shaparak-${randomDigits(7)}`,
           createdAt: now,
           gate: String.fromCharCode(65 + Math.floor(Math.random() * 3)),
@@ -84,7 +84,7 @@ export const useOrderStore = create<OrderState>()(
       clearOrders: () => set({orders: []}),
     }),
     {
-      name: 'melotik-orders',
+      name: 'aryotik-orders',
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       partialize: (state) => ({orders: state.orders}),

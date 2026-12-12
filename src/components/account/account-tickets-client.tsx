@@ -64,7 +64,7 @@ function downloadIcs(ticket: UnifiedTicket, title: string, venue: string) {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Melotik//Tickets//FA',
+    'PRODID:-//Aryotik//Tickets//FA',
     'BEGIN:VTIMEZONE',
     'TZID:Asia/Tehran',
     'BEGIN:STANDARD',
@@ -74,13 +74,13 @@ function downloadIcs(ticket: UnifiedTicket, title: string, venue: string) {
     'END:STANDARD',
     'END:VTIMEZONE',
     'BEGIN:VEVENT',
-    `UID:${ticket.id}@melotik.com`,
+    `UID:${ticket.id}@aryotik.com`,
     `DTSTAMP:${start}Z`,
     `DTSTART;TZID=Asia/Tehran:${start}`,
     `DTEND;TZID=Asia/Tehran:${end}`,
     `SUMMARY:${title}`,
     `LOCATION:${venue}`,
-    `DESCRIPTION:Melotik ticket ${ticket.id} — row ${ticket.row ?? '-'} seat ${ticket.seat ?? '-'} gate ${ticket.gate}`,
+    `DESCRIPTION:Aryotik ticket ${ticket.id} — row ${ticket.row ?? '-'} seat ${ticket.seat ?? '-'} gate ${ticket.gate}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
@@ -89,7 +89,7 @@ function downloadIcs(ticket: UnifiedTicket, title: string, venue: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `melotik-${ticket.id}.ics`;
+  anchor.download = `aryotik-${ticket.id}.ics`;
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -118,7 +118,7 @@ export function AccountTicketsClient() {
       tier: pick(ticket.tier, locale),
       status: ticket.status,
       gate: ticket.gate,
-      qrValue: `MELOTIK|${ticket.id}|${ticket.eventSlug}`,
+      qrValue: `ARYOTIK|${ticket.id}|${ticket.eventSlug}`,
       quantity: 1,
       purchased: false,
     }));
@@ -140,7 +140,7 @@ export function AccountTicketsClient() {
           tier: pick(line.tierName, locale),
           status: 'upcoming' as const,
           gate: order.gate,
-          qrValue: `MELOTIK|${order.id}-${index + 1}|${order.eventSlug}|${order.showtimeId}`,
+          qrValue: `ARYOTIK|${order.id}-${index + 1}|${order.eventSlug}|${order.showtimeId}`,
           quantity: line.quantity,
           purchased: true,
           total: order.total,
@@ -470,7 +470,7 @@ export function AccountTicketsClient() {
             <div className="mx-auto max-w-lg border border-zinc-300 p-8">
               <div className="flex items-center justify-between border-b border-zinc-300 pb-4">
                 <div>
-                  <p className="text-xl font-black">MELOTIK</p>
+                  <p className="text-xl font-black">ARYOTIK</p>
                   <p className="text-xs text-zinc-500">{isFa ? 'بلیت الکترونیک' : 'Electronic ticket'}</p>
                 </div>
                 <p className="font-mono text-xs">{printTicket.id}</p>

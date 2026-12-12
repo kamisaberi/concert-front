@@ -545,10 +545,10 @@ export const artists: Artist[] = [
     followers: '630000',
     bio: {
       fa: [
-        'سارا نائینی بازیگر و راوی است که با اجرای مونولوگ‌های شخصی و داستان‌های شهری شناخته می‌شود. او در شب‌های ویژه ملوتیک درباره سینمای ایران گفت‌وگو می‌کند.',
+        'سارا نائینی بازیگر و راوی است که با اجرای مونولوگ‌های شخصی و داستان‌های شهری شناخته می‌شود. او در شب‌های ویژه آریوتیک درباره سینمای ایران گفت‌وگو می‌کند.',
       ],
       en: [
-        'Sara Naeini is an actor and storyteller known for personal monologues and city stories. For Melotik’s special nights, she hosts conversations about Iranian cinema.',
+        'Sara Naeini is an actor and storyteller known for personal monologues and city stories. For Aryotik’s special nights, she hosts conversations about Iranian cinema.',
       ],
     },
     city: 'tehran',
@@ -860,7 +860,7 @@ export const events: EventItem[] = [
       fa: ['پاپ', 'ویژه', 'به زودی'],
       en: ['Pop', 'Special', 'Coming soon'],
     },
-    organizer: {fa: 'ملوتیک استودیو', en: 'Melotik Studio'},
+    organizer: {fa: 'آریوتیک استودیو', en: 'Aryotik Studio'},
     gallery: ['/images/experience-2.jpg', '/images/hero-vip.jpg'],
   },
   {
@@ -1560,7 +1560,7 @@ export const events: EventItem[] = [
       fa: ['سلبریتی', 'شام', 'CIP'],
       en: ['Celebrity', 'Dinner', 'CIP'],
     },
-    organizer: {fa: 'ملوتیک استودیو', en: 'Melotik Studio'},
+    organizer: {fa: 'آریوتیک استودیو', en: 'Aryotik Studio'},
     gallery: ['/images/hero-vip.jpg', '/images/artist-4.jpg'],
   },
   {

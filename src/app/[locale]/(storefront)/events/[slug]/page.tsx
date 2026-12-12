@@ -138,7 +138,7 @@ export default async function EventDetailPage({
           : event.status === 'sold-out'
             ? 'https://schema.org/SoldOut'
             : 'https://schema.org/PreOrder',
-      url: `https://melotik.com/${locale}/events/${event.slug}`,
+      url: `https://aryotik.com/${locale}/events/${event.slug}`,
     },
     organizer: {
       '@type': 'Organization',
@@ -521,8 +521,8 @@ export default async function EventDetailPage({
                     icon: ShieldCheck,
                     title: locale === 'fa' ? 'بلیت رسمی' : 'Official tickets only',
                     text: locale === 'fa'
-                      ? 'بلیت‌های خریداری‌شده خارج از ملوتیک معتبر نیستند.'
-                      : 'Tickets bought outside Melotik will not be accepted.',
+                      ? 'بلیت‌های خریداری‌شده خارج از آریوتیک معتبر نیستند.'
+                      : 'Tickets bought outside Aryotik will not be accepted.',
                   },
                 ].map((rule) => {
                   const Icon = rule.icon;

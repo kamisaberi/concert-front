@@ -107,9 +107,9 @@ export default async function PartnerPage({
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'Service',
-    name: isFa ? 'همکاری با ملوتیک' : 'Partner with Melotik',
+    name: isFa ? 'همکاری با آریوتیک' : 'Partner with Aryotik',
     description: t('subtitle'),
-    provider: {'@type': 'Organization', name: 'Melotik', url: `https://melotik.com/${locale}`},
+    provider: {'@type': 'Organization', name: 'Aryotik', url: `https://aryotik.com/${locale}`},
     areaServed: isFa ? 'ایران' : 'Iran',
     serviceType: isFa ? 'بلیت‌فروشی و مدیریت رویداد' : 'Event ticketing and management',
   };
@@ -166,7 +166,7 @@ export default async function PartnerPage({
             <div className="mk-media relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-white/10">
               <Image
                 src="/images/hero-concert.jpg"
-                alt={isFa ? 'جمعیت یک کنسرت فروش‌رفته در ملوتیک' : 'A sold-out Melotik concert crowd'}
+                alt={isFa ? 'جمعیت یک کنسرت فروش‌رفته در آریوتیک' : 'A sold-out Aryotik concert crowd'}
                 fill
                 priority
                 className="object-cover"
@@ -217,7 +217,7 @@ export default async function PartnerPage({
 
       <section className="container-page py-14">
         <div className="max-w-2xl">
-          <p className="eyebrow">{isFa ? 'چرا ملوتیک' : 'Why Melotik'}</p>
+          <p className="eyebrow">{isFa ? 'چرا آریوتیک' : 'Why Aryotik'}</p>
           <h2 className="section-heading mt-3">
             {isFa ? 'بلیت‌فروشی، بدون اصطکاک' : 'Ticketing without the friction'}
           </h2>
@@ -371,12 +371,12 @@ export default async function PartnerPage({
                   021-26303000
                 </a>
                 <a
-                  href="mailto:partners@melotik.com"
+                  href="mailto:partners@aryotik.com"
                   className="flex items-center gap-2 text-zinc-300 transition hover:text-rose-300"
                   dir="ltr"
                 >
                   <MapPin className="size-3.5 text-zinc-600" />
-                  partners@melotik.com
+                  partners@aryotik.com
                 </a>
               </div>
               <Link href="/support" className="btn-base btn-outline mt-4 w-full !h-9 !text-[10px]">

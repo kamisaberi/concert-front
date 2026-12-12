@@ -87,8 +87,8 @@ export default async function VenueDetailPage({
     address: pick(venue.address, locale),
     telephone: venue.phone,
     maximumAttendeeCapacity: venue.capacity,
-    image: `https://melotik.com${venue.image}`,
-    url: `https://melotik.com/${locale}/venues/${venue.slug}`,
+    image: `https://aryotik.com${venue.image}`,
+    url: `https://aryotik.com/${locale}/venues/${venue.slug}`,
   };
 
   return (
@@ -330,7 +330,7 @@ export default async function VenueDetailPage({
               href="/partner"
               className="mt-3 inline-flex items-center gap-1 text-[10px] font-medium text-rose-300 hover:text-rose-200"
             >
-              {locale === 'fa' ? 'همکاری با ملوتیک' : 'Partner with Melotik'}
+              {locale === 'fa' ? 'همکاری با آریوتیک' : 'Partner with Aryotik'}
               <ArrowUpRight className="size-3" />
             </Link>
           </div>

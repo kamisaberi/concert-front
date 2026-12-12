@@ -7,26 +7,31 @@ export function LogoMark({className}: {className?: string}) {
     <span
       aria-hidden="true"
       className={cn(
-        'relative inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand text-white shadow-[0_10px_30px_-12px_rgba(225,29,72,.9)]',
+        'relative inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-rose-500 via-rose-600 to-rose-800 text-white shadow-[0_10px_30px_-12px_rgba(225,29,72,.9)]',
         className,
       )}
     >
       <svg viewBox="0 0 36 36" fill="none" className="size-full">
+        {/* Aryotik monogram — a lifted "A" peak under a spotlight spark */}
         <path
-          d="M9 25.5V12.4c0-1.4 1.7-2.1 2.7-1.1l6.3 6.3 6.3-6.3c1-1 2.7-.3 2.7 1.1v13.1"
+          d="M10.2 27 18 9.6 25.8 27"
           stroke="white"
-          strokeWidth="2.4"
+          strokeWidth="2.9"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        <path d="M13.1 20.3h9.8" stroke="white" strokeWidth="2.9" strokeLinecap="round" />
         <path
-          d="M9 29h18"
+          d="M12.3 29.4h11.4"
           stroke="white"
-          strokeWidth="1.4"
+          strokeWidth="1.3"
           strokeLinecap="round"
-          opacity=".55"
+          opacity=".5"
         />
-        <circle cx="27" cy="9" r="2.2" fill="#FDE68A" />
+        <path
+          d="M26.6 5.9l.78 2.52 2.52.78-2.52.78-.78 2.52-.78-2.52L23.3 9.2l2.52-.78z"
+          fill="#FDE68A"
+        />
       </svg>
     </span>
   );
@@ -46,7 +51,7 @@ export function Logo({
   return (
     <Link
       href="/"
-      aria-label={locale === 'fa' ? 'ملوتیک — صفحه اصلی' : 'Melotik — Home'}
+      aria-label={locale === 'fa' ? 'آریوتیک — صفحه اصلی' : 'Aryotik — Home'}
       className={cn('group flex items-center gap-2.5', className)}
     >
       <LogoMark className="transition-transform duration-300 group-hover:-rotate-3" />
@@ -59,7 +64,7 @@ export function Logo({
               locale === 'fa' && 'font-sans text-[1.15rem] font-black tracking-normal',
             )}
           >
-            {locale === 'fa' ? 'ملوتیک' : 'Melotik'}
+            {locale === 'fa' ? 'آریوتیک' : 'Aryotik'}
           </span>
           <span
             className={cn(

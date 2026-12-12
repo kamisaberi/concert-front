@@ -97,7 +97,7 @@ export async function SiteFooter() {
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="size-3.5 text-zinc-600" />
-                <span dir="ltr">hello@melotik.com</span>
+                <span dir="ltr">hello@aryotik.com</span>
               </p>
             </div>
           </div>

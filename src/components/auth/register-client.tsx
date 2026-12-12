@@ -334,7 +334,7 @@ export function RegisterClient() {
               <Link href="/privacy" className="text-rose-300 underline decoration-rose-400/30 underline-offset-2">
                 {isFa ? 'حریم خصوصی' : 'privacy policy'}
               </Link>{' '}
-              {isFa ? 'ملوتیک موافقم.' : 'of Melotik.'}
+              {isFa ? 'آریوتیک موافقم.' : 'of Aryotik.'}
             </span>
           </label>
           {errors.agree && <p role="alert" className="mt-1.5 text-[10px] text-rose-400">{errors.agree}</p>}

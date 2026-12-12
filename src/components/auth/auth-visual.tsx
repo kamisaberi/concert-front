@@ -10,7 +10,7 @@ export function AuthVisual({locale}: {locale: AppLocale}) {
     <div className="mk-media relative hidden min-h-[620px] overflow-hidden rounded-[2rem] border border-white/10 lg:block">
       <Image
         src="/images/auth.jpg"
-        alt={isFa ? 'شب کنسرت ملوتیک' : 'A Melotik concert night'}
+        alt={isFa ? 'شب کنسرت آریوتیک' : 'A Aryotik concert night'}
         fill
         priority
         className="object-cover"
@@ -37,7 +37,7 @@ export function AuthVisual({locale}: {locale: AppLocale}) {
               : '“Every city has a soundtrack. This one just happens to be live.”'}
           </p>
           <footer className="mt-3 text-[9px] uppercase tracking-[0.18em] text-white/45">
-            {isFa ? 'انتخاب ملوتیک، زمستان ۱۴۰۵' : 'The Melotik edit, winter 2026'}
+            {isFa ? 'انتخاب آریوتیک، زمستان ۱۴۰۵' : 'The Aryotik edit, winter 2026'}
           </footer>
         </blockquote>
 

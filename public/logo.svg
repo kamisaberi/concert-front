@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 64" role="img" aria-labelledby="aryotik-logo-title">
+  <title id="aryotik-logo-title">Aryotik — live culture ticketing</title>
+  <defs>
+    <linearGradient id="aryotik-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb7185"/>
+      <stop offset="0.45" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#7f1030"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#aryotik-tile)"/>
+  <path d="M18 47 32 15 46 47" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23.5 34.5h17" stroke="#fff" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M21 52h22" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".5"/>
+  <path d="M48 9.5l1.34 4.16 4.16 1.34-4.16 1.34L48 20.5l-1.34-4.16L42.5 15l4.16-1.34z" fill="#fde68a"/>
+  <text x="82" y="37" font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="30" font-weight="800" letter-spacing="-0.5" fill="#101014">Aryotik</text>
+  <text x="84" y="53" font-family="'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9" font-weight="600" letter-spacing="4" fill="#8b8b95">LIVE &amp; LOUD</text>
+</svg>

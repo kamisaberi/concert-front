@@ -35,7 +35,7 @@ import type {AppLocale} from '@/i18n/routing';
 import {ScannerWorkstation} from './scanner-workstation';
 
 const DEMO_PIN = '1234';
-const SESSION_KEY = 'melotik-scanner-session';
+const SESSION_KEY = 'aryotik-scanner-session';
 
 type Phase = 'login' | 'station' | 'scan';
 
@@ -53,7 +53,7 @@ function ScannerBrand({locale}: {locale: AppLocale}) {
   return (
     <Link
       href="/"
-      aria-label={locale === 'fa' ? 'ملوتیک — صفحه اصلی' : 'Melotik — Home'}
+      aria-label={locale === 'fa' ? 'آریوتیک — صفحه اصلی' : 'Aryotik — Home'}
       className="flex items-center gap-2.5"
     >
       <LogoMark className="size-9 rounded-[0.7rem]" />
@@ -382,7 +382,7 @@ export function ScannerClient() {
 
         <footer className="relative z-10 border-t border-white/[.06]">
           <div className="mx-auto flex w-full max-w-[1180px] flex-col items-center justify-between gap-2 px-4 py-4 text-[9px] text-zinc-600 sm:flex-row sm:px-6 lg:px-8">
-            <p>{isFa ? '© ۱۴۰۵ ملوتیک — نسخه نمایشی' : '© 2026 Melotik — demo build'}</p>
+            <p>{isFa ? '© ۱۴۰۵ آریوتیک — نسخه نمایشی' : '© 2026 Aryotik — demo build'}</p>
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="size-3" />
               {t('secureEntry')}
@@ -557,7 +557,7 @@ export function ScannerClient() {
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-3 py-1.5 font-mono text-[9px] text-white/70 backdrop-blur-md">
               <ScanLine className="size-3 text-rose-300" />
-              MLK-GATE
+              ARY-GATE
             </span>
           </div>
 
@@ -569,7 +569,7 @@ export function ScannerClient() {
               </div>
               <div className="mt-3 rounded-xl bg-white p-3">
                 <QRCodeSVG
-                  value="MELOTIK|MLK-8421-9902|nasser-zeynali-live"
+                  value="ARYOTIK|ARY-8421-9902|nasser-zeynali-live"
                   size={178}
                   bgColor="#ffffff"
                   fgColor="#09090b"
@@ -578,7 +578,7 @@ export function ScannerClient() {
                 />
               </div>
               <p dir="ltr" className="mt-3 text-center font-mono text-[11px] tracking-[0.12em] text-white">
-                MLK-8421-9902
+                ARY-8421-9902
               </p>
               <div className="mt-3 flex items-center justify-between border-t border-dashed border-white/20 pt-3 text-[9px] text-white/60">
                 <span className="inline-flex items-center gap-1">
@@ -618,7 +618,7 @@ export function ScannerClient() {
 
       <footer className="relative z-10 border-t border-white/[.06]">
         <div className="mx-auto flex w-full max-w-[1180px] flex-col items-center justify-between gap-2 px-4 py-4 text-[9px] text-zinc-600 sm:flex-row sm:px-6 lg:px-8">
-          <p>{isFa ? '© ۱۴۰۵ ملوتیک — نسخه نمایشی' : '© 2026 Melotik — demo build'}</p>
+          <p>{isFa ? '© ۱۴۰۵ آریوتیک — نسخه نمایشی' : '© 2026 Aryotik — demo build'}</p>
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="size-3" />

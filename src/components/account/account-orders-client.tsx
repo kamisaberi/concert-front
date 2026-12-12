@@ -445,7 +445,7 @@ export function AccountOrdersClient() {
             <div className="mx-auto max-w-lg border border-zinc-300 p-8">
               <div className="flex items-center justify-between border-b border-zinc-300 pb-4">
                 <div>
-                  <p className="text-xl font-black">MELOTIK</p>
+                  <p className="text-xl font-black">ARYOTIK</p>
                   <p className="text-xs text-zinc-500">{isFa ? 'رسید پرداخت' : 'Payment receipt'}</p>
                 </div>
                 <p className="font-mono text-xs">{printOrder.id}</p>

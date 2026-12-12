@@ -164,8 +164,8 @@ export default async function SupportPage({
               <h2 className="mt-3 text-sm font-bold text-ink">{t('contactTitle')}</h2>
               <p className="mt-1.5 text-[10px] leading-6 text-muted">{t('contactTicketsText')}</p>
               <div className="mt-4 space-y-1.5 text-[10px]">
-                <a href="mailto:support@melotik.com" className="block text-zinc-300 hover:text-rose-300" dir="ltr">
-                  support@melotik.com
+                <a href="mailto:support@aryotik.com" className="block text-zinc-300 hover:text-rose-300" dir="ltr">
+                  support@aryotik.com
                 </a>
                 <a href="tel:02126303000" className="block font-mono text-zinc-300 hover:text-rose-300" dir="ltr">
                   021-26303000

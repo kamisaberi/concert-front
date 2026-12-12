@@ -53,7 +53,7 @@ export const useBookingStore = create<BookingState>()(
       clearReservation: () => set({reservation: null}),
     }),
     {
-      name: 'melotik-reservation',
+      name: 'aryotik-reservation',
       storage: createJSONStorage(() => sessionStorage),
       skipHydration: true,
       partialize: (state) => ({reservation: state.reservation}),

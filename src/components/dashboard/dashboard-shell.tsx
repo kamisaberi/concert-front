@@ -94,7 +94,7 @@ export function DashboardShell({children}: {children: ReactNode}) {
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    const stored = window.localStorage.getItem('melotik-dashboard-theme');
+    const stored = window.localStorage.getItem('aryotik-dashboard-theme');
     if (stored === 'dark' || stored === 'light') setTheme(stored);
   }, []);
 
@@ -112,7 +112,7 @@ export function DashboardShell({children}: {children: ReactNode}) {
   function toggleTheme() {
     setTheme((current) => {
       const next = current === 'light' ? 'dark' : 'light';
-      window.localStorage.setItem('melotik-dashboard-theme', next);
+      window.localStorage.setItem('aryotik-dashboard-theme', next);
       return next;
     });
   }
@@ -315,7 +315,7 @@ export function DashboardShell({children}: {children: ReactNode}) {
           </div>
         </div>
         <p className="mt-2.5 text-center text-[7px] text-muted-2">
-          MELOTIK WORKSPACE · v1.0
+          ARYOTIK WORKSPACE · v1.0
         </p>
       </div>
     </div>
@@ -476,7 +476,7 @@ export function DashboardShell({children}: {children: ReactNode}) {
                     <DropdownMenu.Item asChild>
                       <Link href="/" className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[10px] outline-none data-[highlighted]:bg-slate-100">
                         <Globe2 className="size-3.5 text-slate-400" />
-                        {isFa ? 'فروشگاه ملوتیک' : 'Melotik storefront'}
+                        {isFa ? 'فروشگاه آریوتیک' : 'Aryotik storefront'}
                       </Link>
                     </DropdownMenu.Item>
                     <DropdownMenu.Item asChild>

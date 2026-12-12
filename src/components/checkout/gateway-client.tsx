@@ -212,7 +212,7 @@ export function GatewayClient({orderId}: {orderId?: string}) {
                       {locale === 'fa' ? 'صاحب کارت' : 'Card holder'}
                     </p>
                     <p className="mt-1 font-mono text-[10px] uppercase text-white/70" dir="ltr">
-                      {order.attendee.fullName || 'MELOTIK GUEST'}
+                      {order.attendee.fullName || 'ARYOTIK GUEST'}
                     </p>
                   </div>
                   <div className="text-end">
@@ -228,7 +228,7 @@ export function GatewayClient({orderId}: {orderId?: string}) {
                 <p className="text-[9px] uppercase tracking-[0.14em] text-muted-2">
                   {locale === 'fa' ? 'پذیرنده' : 'Payee'}
                 </p>
-                <p className="mt-2 text-sm font-bold text-ink">MELOTIK</p>
+                <p className="mt-2 text-sm font-bold text-ink">ARYOTIK</p>
                 <p className="mt-1 text-[10px] text-muted">
                   {locale === 'fa' ? 'فروش بلیت رویداد' : 'Event ticketing'}
                 </p>

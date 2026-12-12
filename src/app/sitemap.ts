@@ -1,7 +1,7 @@
 import type {MetadataRoute} from 'next';
 import {artists, categories, events, venues} from '@/data/catalog';
 
-const BASE = 'https://melotik.com';
+const BASE = 'https://aryotik.com';
 const LOCALES = ['fa', 'en'] as const;
 const DEFAULT_LOCALE = 'fa';
 

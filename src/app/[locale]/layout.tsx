@@ -9,13 +9,13 @@ import {inter, jakarta, jetbrains, vazirmatn} from '@/lib/fonts';
 import {Providers} from '@/components/providers';
 import '../globals.css';
 
-const themeInitScript = `(function(){try{var raw=localStorage.getItem('melotik-theme');var theme='dark';if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.state&&parsed.state.theme){theme=parsed.state.theme;}}document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+const themeInitScript = `(function(){try{var raw=localStorage.getItem('aryotik-theme');var theme='light';if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.state&&parsed.state.theme){theme=parsed.state.theme;}}document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme='light';}})();`;
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#09090b',
+  themeColor: '#f6f7f9',
 };
 
 export function generateStaticParams() {
@@ -32,20 +32,20 @@ export async function generateMetadata({
   const t = await getTranslations({locale, namespace: 'Meta'});
 
   return {
-    metadataBase: new URL('https://melotik.com'),
+    metadataBase: new URL('https://aryotik.com'),
     title: {
       default: t('homeTitle'),
-      template: locale === 'fa' ? '%s | ملوتیک' : '%s | Melotik',
+      template: locale === 'fa' ? '%s | آریوتیک' : '%s | Aryotik',
     },
     description: t('homeDescription'),
-    applicationName: locale === 'fa' ? 'ملوتیک' : 'Melotik',
+    applicationName: locale === 'fa' ? 'آریوتیک' : 'Aryotik',
     icons: {
       icon: '/icon.svg',
       shortcut: '/icon.svg',
     },
     openGraph: {
       type: 'website',
-      siteName: locale === 'fa' ? 'ملوتیک' : 'Melotik',
+      siteName: locale === 'fa' ? 'آریوتیک' : 'Aryotik',
       title: t('homeTitle'),
       description: t('homeDescription'),
       locale: locale === 'fa' ? 'fa_IR' : 'en_US',

@@ -209,7 +209,7 @@ export function AdminSeatMapClient() {
   }
 
   function saveTemplate() {
-    window.localStorage.setItem('melotik-seat-template', JSON.stringify(layout));
+    window.localStorage.setItem('aryotik-seat-template', JSON.stringify(layout));
     toast.success(t('savedTemplate'), {description: t('savedTemplateText')});
   }
 

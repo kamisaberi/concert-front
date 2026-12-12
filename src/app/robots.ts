@@ -1,6 +1,6 @@
 import type {MetadataRoute} from 'next';
 
-const BASE = 'https://melotik.com';
+const BASE = 'https://aryotik.com';
 
 export default function robots(): MetadataRoute.Robots {
   return {

@@ -54,7 +54,7 @@ export default async function ArtistsPage({
                   {formatNumber(artists.length, locale)}
                 </p>
                 <p className="mt-1 text-[10px] text-muted-2">
-                  {locale === 'fa' ? 'هنرمند روی پلتفرم' : 'artists on Melotik'}
+                  {locale === 'fa' ? 'هنرمند روی پلتفرم' : 'artists on Aryotik'}
                 </p>
               </div>
               <div className="h-10 w-px bg-white/10" />

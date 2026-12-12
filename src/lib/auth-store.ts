@@ -26,7 +26,7 @@ export const useAuthStore = create<AuthState>()(
       signOut: () => set({user: null}),
     }),
     {
-      name: 'melotik-auth',
+      name: 'aryotik-auth',
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       partialize: (state) => ({user: state.user}),

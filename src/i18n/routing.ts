@@ -6,7 +6,7 @@ export const routing = defineRouting({
   localePrefix: 'always',
   localeDetection: false,
   localeCookie: {
-    name: 'MELOTIK_LOCALE',
+    name: 'ARYOTIK_LOCALE',
     maxAge: 60 * 60 * 24 * 365,
   },
 });

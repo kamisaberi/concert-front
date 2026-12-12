@@ -135,7 +135,7 @@ export const organizerEvents: OrganizerEvent[] = [
 
 export const organizerRecentSales = [
   {
-    id: 'MLK-24081',
+    id: 'ARY-24081',
     customer: {fa: 'سارا احمدی', en: 'Sara Ahmadi'} satisfies LocalizedText,
     event: {fa: 'کنسرت ناصر زینلی', en: 'Nasser Zeynali Live'} satisfies LocalizedText,
     tier: 'CIP',
@@ -145,7 +145,7 @@ export const organizerRecentSales = [
     status: 'paid' as const,
   },
   {
-    id: 'MLK-24080',
+    id: 'ARY-24080',
     customer: {fa: 'امیر رضایی', en: 'Amir Rezaei'} satisfies LocalizedText,
     event: {fa: 'تور آرمین زارعی', en: 'Armin Zarei Tour'} satisfies LocalizedText,
     tier: 'VIP',
@@ -155,7 +155,7 @@ export const organizerRecentSales = [
     status: 'paid' as const,
   },
   {
-    id: 'MLK-24079',
+    id: 'ARY-24079',
     customer: {fa: 'نگار کریمی', en: 'Negar Karimi'} satisfies LocalizedText,
     event: {fa: 'شب بنیامین بهادری', en: 'A Night with Benyamin'} satisfies LocalizedText,
     tier: 'Regular',
@@ -165,7 +165,7 @@ export const organizerRecentSales = [
     status: 'paid' as const,
   },
   {
-    id: 'MLK-24077',
+    id: 'ARY-24077',
     customer: {fa: 'حسین نادری', en: 'Hossein Naderi'} satisfies LocalizedText,
     event: {fa: 'کنسرت ناصر زینلی', en: 'Nasser Zeynali Live'} satisfies LocalizedText,
     tier: 'VIP',
@@ -175,7 +175,7 @@ export const organizerRecentSales = [
     status: 'refunded' as const,
   },
   {
-    id: 'MLK-24075',
+    id: 'ARY-24075',
     customer: {fa: 'مهسا شریفی', en: 'Mahsa Sharifi'} satisfies LocalizedText,
     event: {fa: 'تور آرمین زارعی', en: 'Armin Zarei Tour'} satisfies LocalizedText,
     tier: 'Regular',
@@ -194,7 +194,7 @@ export const attendees = [
     email: 'sara.ahmadi@example.com',
     tier: 'CIP',
     seat: 'B-13',
-    code: 'MLK-8421-9902',
+    code: 'ARY-8421-9902',
     checkedIn: true,
     checkinTime: '21:12',
     price: 2200000,
@@ -206,7 +206,7 @@ export const attendees = [
     email: 'amir.rezaei@example.com',
     tier: 'VIP',
     seat: 'A-09',
-    code: 'MLK-2280-5411',
+    code: 'ARY-2280-5411',
     checkedIn: true,
     checkinTime: '21:08',
     price: 1450000,
@@ -218,7 +218,7 @@ export const attendees = [
     email: 'negar.k@example.com',
     tier: 'Regular',
     seat: 'E-04',
-    code: 'MLK-1104-7780',
+    code: 'ARY-1104-7780',
     checkedIn: false,
     checkinTime: null,
     price: 850000,
@@ -230,7 +230,7 @@ export const attendees = [
     email: 'h.naderi@example.com',
     tier: 'VIP',
     seat: 'C-02',
-    code: 'MLK-0902-6612',
+    code: 'ARY-0902-6612',
     checkedIn: true,
     checkinTime: '20:56',
     price: 1450000,
@@ -242,7 +242,7 @@ export const attendees = [
     email: 'mahsa.s@example.com',
     tier: 'Regular',
     seat: 'F-17',
-    code: 'MLK-0688-4419',
+    code: 'ARY-0688-4419',
     checkedIn: false,
     checkinTime: null,
     price: 850000,
@@ -254,7 +254,7 @@ export const attendees = [
     email: 'arash.t@example.com',
     tier: 'CIP',
     seat: 'B-15',
-    code: 'MLK-5510-2284',
+    code: 'ARY-5510-2284',
     checkedIn: true,
     checkinTime: '20:48',
     price: 2200000,
@@ -266,7 +266,7 @@ export const attendees = [
     email: 'leila.a@example.com',
     tier: 'Regular',
     seat: 'D-08',
-    code: 'MLK-9931-4022',
+    code: 'ARY-9931-4022',
     checkedIn: false,
     checkinTime: null,
     price: 850000,
@@ -278,7 +278,7 @@ export const attendees = [
     email: 'pouya.m@example.com',
     tier: 'VIP',
     seat: 'A-12',
-    code: 'MLK-7712-0099',
+    code: 'ARY-7712-0099',
     checkedIn: true,
     checkinTime: '20:39',
     price: 1450000,
@@ -501,12 +501,12 @@ export const adminTopOrganizers = [
 ];
 
 export const adminRecentOrders = [
-  {id: 'MLK-88410', customer: 'سارا احمدی', event: 'کنسرت ناصر زینلی', amount: 4400000, date: '2026-12-12T16:42:00', status: 'paid' as const, method: 'Mellat'},
-  {id: 'MLK-88409', customer: 'امیر رضایی', event: 'تور آرمین زارعی', amount: 2700000, date: '2026-12-12T16:37:00', status: 'paid' as const, method: 'Saman'},
-  {id: 'MLK-88408', customer: 'نگار کریمی', event: 'آخرین فریم', amount: 440000, date: '2026-12-12T16:30:00', status: 'pending' as const, method: 'Melli'},
-  {id: 'MLK-88407', customer: 'حسین نادری', event: 'کنسرت رضا بهرام', amount: 2360000, date: '2026-12-12T16:22:00', status: 'paid' as const, method: 'Pasargad'},
-  {id: 'MLK-88406', customer: 'مهسا شریفی', event: 'قهوه‌خانه زری خانوم ۳', amount: 780000, date: '2026-12-12T16:16:00', status: 'refunded' as const, method: 'Mellat'},
-  {id: 'MLK-88405', customer: 'آرش توکلی', event: 'کنسرت مسیح و آرش', amount: 5200000, date: '2026-12-12T16:03:00', status: 'paid' as const, method: 'Saman'},
+  {id: 'ARY-88410', customer: 'سارا احمدی', event: 'کنسرت ناصر زینلی', amount: 4400000, date: '2026-12-12T16:42:00', status: 'paid' as const, method: 'Mellat'},
+  {id: 'ARY-88409', customer: 'امیر رضایی', event: 'تور آرمین زارعی', amount: 2700000, date: '2026-12-12T16:37:00', status: 'paid' as const, method: 'Saman'},
+  {id: 'ARY-88408', customer: 'نگار کریمی', event: 'آخرین فریم', amount: 440000, date: '2026-12-12T16:30:00', status: 'pending' as const, method: 'Melli'},
+  {id: 'ARY-88407', customer: 'حسین نادری', event: 'کنسرت رضا بهرام', amount: 2360000, date: '2026-12-12T16:22:00', status: 'paid' as const, method: 'Pasargad'},
+  {id: 'ARY-88406', customer: 'مهسا شریفی', event: 'قهوه‌خانه زری خانوم ۳', amount: 780000, date: '2026-12-12T16:16:00', status: 'refunded' as const, method: 'Mellat'},
+  {id: 'ARY-88405', customer: 'آرش توکلی', event: 'کنسرت مسیح و آرش', amount: 5200000, date: '2026-12-12T16:03:00', status: 'paid' as const, method: 'Saman'},
 ];
 
 export const systemHealth = [
@@ -518,7 +518,7 @@ export const systemHealth = [
 
 export const adminOrders: AdminOrder[] = [
   {
-    id: 'MLK-88410',
+    id: 'ARY-88410',
     customer: {fa: 'سارا احمدی', en: 'Sara Ahmadi'},
     mobile: '09121234567',
     event: {fa: 'کنسرت ناصر زینلی', en: 'Nasser Zeynali Live'},
@@ -530,7 +530,7 @@ export const adminOrders: AdminOrder[] = [
     seats: {fa: 'CIP — ردیف B، صندلی ۱۳، ۱۴', en: 'CIP — Row B, seats 13, 14'},
   },
   {
-    id: 'MLK-88409',
+    id: 'ARY-88409',
     customer: {fa: 'امیر رضایی', en: 'Amir Rezaei'},
     mobile: '09351112233',
     event: {fa: 'تور آرمین زارعی', en: 'Armin Zarei Tour'},
@@ -542,7 +542,7 @@ export const adminOrders: AdminOrder[] = [
     seats: {fa: 'VIP — ردیف A، صندلی ۹، ۱۰', en: 'VIP — Row A, seats 9, 10'},
   },
   {
-    id: 'MLK-88408',
+    id: 'ARY-88408',
     customer: {fa: 'نگار کریمی', en: 'Negar Karimi'},
     mobile: '09199887766',
     event: {fa: 'آخرین فریم', en: 'The Last Frame'},
@@ -554,7 +554,7 @@ export const adminOrders: AdminOrder[] = [
     seats: {fa: 'لانژ — ردیف D، صندلی ۵', en: 'Lounge — Row D, seat 5'},
   },
   {
-    id: 'MLK-88407',
+    id: 'ARY-88407',
     customer: {fa: 'حسین نادری', en: 'Hossein Naderi'},
     mobile: '09123456788',
     event: {fa: 'کنسرت رضا بهرام', en: 'Reza Bahram in Isfahan'},
@@ -566,7 +566,7 @@ export const adminOrders: AdminOrder[] = [
     seats: {fa: 'VIP — ردیف B، صندلی ۳', en: 'VIP — Row B, seat 3'},
   },
   {
-    id: 'MLK-88406',
+    id: 'ARY-88406',
     customer: {fa: 'مهسا شریفی', en: 'Mahsa Sharifi'},
     mobile: '09301234567',
     event: {fa: 'قهوه‌خانه زری خانوم ۳', en: 'Zari Khanom’s Coffeehouse 3'},
@@ -578,7 +578,7 @@ export const adminOrders: AdminOrder[] = [
     seats: {fa: 'VIP — ردیف C، صندلی ۷', en: 'VIP — Row C, seat 7'},
   },
   {
-    id: 'MLK-88405',
+    id: 'ARY-88405',
     customer: {fa: 'آرش توکلی', en: 'Arash Tavakoli'},
     mobile: '09127778899',
     event: {fa: 'کنسرت مسیح و آرش', en: 'Masih & Arash Live'},
@@ -590,7 +590,7 @@ export const adminOrders: AdminOrder[] = [
     seats: {fa: 'CIP — ردیف A، صندلی ۴، ۵', en: 'CIP — Row A, seats 4, 5'},
   },
   {
-    id: 'MLK-88404',
+    id: 'ARY-88404',
     customer: {fa: 'لیلا اکبری', en: 'Leila Akbari'},
     mobile: '09365556677',
     event: {fa: 'کنسرت حامیم', en: 'Hamim Live in Gorgan'},
@@ -602,7 +602,7 @@ export const adminOrders: AdminOrder[] = [
     seats: {fa: 'عادی — ردیف F، صندلی ۱۶', en: 'Regular — Row F, seat 16'},
   },
   {
-    id: 'MLK-88403',
+    id: 'ARY-88403',
     customer: {fa: 'پویا محمدی', en: 'Pouya Mohammadi'},
     mobile: '09121110022',
     event: {fa: 'جشنواره ملودی', en: 'Melody Festival'},
@@ -632,7 +632,7 @@ export const approvalEvents = [
   {
     id: 'ap-evt-2',
     title: {fa: 'شب ستاره‌ها: شام و روایت', en: 'A Night with the Stars'},
-    organizer: {fa: 'ملوتیک استودیو', en: 'Melotik Studio'} satisfies LocalizedText,
+    organizer: {fa: 'آریوتیک استودیو', en: 'Aryotik Studio'} satisfies LocalizedText,
     venue: {fa: 'اسپیناس پالاس', en: 'Espinas Palace'} satisfies LocalizedText,
     city: 'tehran' as CityKey,
     date: '2027-01-08',
@@ -734,7 +734,7 @@ export const adminUsers = [
   {
     id: 'usr-3',
     name: {fa: 'آرمان راد', en: 'Arman Rad'} satisfies LocalizedText,
-    email: 'arman@melotik.com',
+    email: 'arman@aryotik.com',
     mobile: '09120001122',
     role: 'admin',
     status: 'active',
@@ -746,7 +746,7 @@ export const adminUsers = [
   {
     id: 'usr-4',
     name: {fa: 'هستی امینی', en: 'Hasti Amini'} satisfies LocalizedText,
-    email: 'hasti@melotik.com',
+    email: 'hasti@aryotik.com',
     mobile: '09123334455',
     role: 'support',
     status: 'active',
@@ -794,7 +794,7 @@ export const adminUsers = [
   {
     id: 'usr-8',
     name: {fa: 'پویا محمدی', en: 'Pouya Mohammadi'} satisfies LocalizedText,
-    email: 'pouya@melotik.com',
+    email: 'pouya@aryotik.com',
     mobile: '09121110022',
     role: 'support',
     status: 'active',
@@ -926,7 +926,7 @@ export const platformAnnouncement = {
 
 export const scannerStaff = {
   name: {fa: 'رضا مرادی', en: 'Reza Moradi'} satisfies LocalizedText,
-  id: 'MLK-STAFF-042',
+  id: 'ARY-STAFF-042',
   gate: 'A',
   eventSlug: 'nasser-zeynali-live',
   showtimeId: 'nasser-1218-2130',
@@ -937,11 +937,11 @@ export const scannerStaff = {
 };
 
 export const scannerRecent = [
-  {code: 'MLK-8421-9902', time: '21:12:04', status: 'valid' as const, name: {fa: 'سارا احمدی', en: 'Sara Ahmadi'} satisfies LocalizedText, tier: 'CIP', seat: 'B-14'},
-  {code: 'MLK-2280-5411', time: '21:11:58', status: 'valid' as const, name: {fa: 'امیر رضایی', en: 'Amir Rezaei'} satisfies LocalizedText, tier: 'VIP', seat: 'A-09'},
-  {code: 'MLK-7712-0099', time: '21:11:31', status: 'duplicate' as const, name: {fa: 'پویا محمدی', en: 'Pouya Mohammadi'} satisfies LocalizedText, tier: 'VIP', seat: 'A-12'},
-  {code: 'MLK-9931-4022', time: '21:10:47', status: 'valid' as const, name: {fa: 'لیلا اکبری', en: 'Leila Akbari'} satisfies LocalizedText, tier: 'Regular', seat: 'D-08'},
-  {code: 'MLK-0000-1111', time: '21:10:12', status: 'invalid' as const, name: null, tier: null, seat: null},
+  {code: 'ARY-8421-9902', time: '21:12:04', status: 'valid' as const, name: {fa: 'سارا احمدی', en: 'Sara Ahmadi'} satisfies LocalizedText, tier: 'CIP', seat: 'B-14'},
+  {code: 'ARY-2280-5411', time: '21:11:58', status: 'valid' as const, name: {fa: 'امیر رضایی', en: 'Amir Rezaei'} satisfies LocalizedText, tier: 'VIP', seat: 'A-09'},
+  {code: 'ARY-7712-0099', time: '21:11:31', status: 'duplicate' as const, name: {fa: 'پویا محمدی', en: 'Pouya Mohammadi'} satisfies LocalizedText, tier: 'VIP', seat: 'A-12'},
+  {code: 'ARY-9931-4022', time: '21:10:47', status: 'valid' as const, name: {fa: 'لیلا اکبری', en: 'Leila Akbari'} satisfies LocalizedText, tier: 'Regular', seat: 'D-08'},
+  {code: 'ARY-0000-1111', time: '21:10:12', status: 'invalid' as const, name: null, tier: null, seat: null},
 ];
 
 export const scannerTicketLookup: Record<
@@ -954,33 +954,33 @@ export const scannerTicketLookup: Record<
     code: string;
   }
 > = {
-  'MLK-8421-9902': {
+  'ARY-8421-9902': {
     status: 'valid',
     name: {fa: 'سارا احمدی', en: 'Sara Ahmadi'},
     tier: 'CIP',
     seat: 'B-14',
-    code: 'MLK-8421-9902',
+    code: 'ARY-8421-9902',
   },
-  'MLK-2280-5411': {
+  'ARY-2280-5411': {
     status: 'valid',
     name: {fa: 'امیر رضایی', en: 'Amir Rezaei'},
     tier: 'VIP',
     seat: 'A-09',
-    code: 'MLK-2280-5411',
+    code: 'ARY-2280-5411',
   },
-  'MLK-7712-0099': {
+  'ARY-7712-0099': {
     status: 'duplicate',
     name: {fa: 'پویا محمدی', en: 'Pouya Mohammadi'},
     tier: 'VIP',
     seat: 'A-12',
-    code: 'MLK-7712-0099',
+    code: 'ARY-7712-0099',
   },
-  'MLK-5510-2284': {
+  'ARY-5510-2284': {
     status: 'valid',
     name: {fa: 'آرش توکلی', en: 'Arash Tavakoli'},
     tier: 'VIP',
     seat: 'B-01',
-    code: 'MLK-5510-2284',
+    code: 'ARY-5510-2284',
   },
 };
 

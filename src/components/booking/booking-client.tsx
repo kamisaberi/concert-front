@@ -246,7 +246,7 @@ export function BookingClient({event, showtime}: {event: EventItem; showtime: Sh
 
     const now = Date.now();
     setReservation({
-      reservationId: `MLK-R-${String(now).slice(-6)}`,
+      reservationId: `ARY-R-${String(now).slice(-6)}`,
       eventSlug: event.slug,
       eventTitle: event.title,
       showtimeId: showtime.id,

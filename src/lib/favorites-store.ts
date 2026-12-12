@@ -25,7 +25,7 @@ export const useFavoritesStore = create<FavoritesState>()(
       clear: () => set({slugs: []}),
     }),
     {
-      name: 'melotik-favorites',
+      name: 'aryotik-favorites',
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
     },

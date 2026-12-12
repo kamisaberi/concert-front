@@ -91,7 +91,7 @@ export function OrganizerAttendeesClient() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `melotik-attendees-${Date.now()}.csv`;
+    link.download = `aryotik-attendees-${Date.now()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success(isFa ? 'فایل حاضران دانلود شد.' : 'Attendee CSV downloaded.');

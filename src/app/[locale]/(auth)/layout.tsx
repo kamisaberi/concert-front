@@ -47,7 +47,7 @@ export default async function AuthLayout({
       </main>
 
       <footer className="container-page relative z-10 flex flex-col items-center justify-between gap-2 border-t border-line-soft py-5 text-[9px] text-zinc-600 sm:flex-row">
-        <p>{isFa ? '© ۱۴۰۵ ملوتیک — نسخه نمایشی' : '© 2026 Melotik — demo build'}</p>
+        <p>{isFa ? '© ۱۴۰۵ آریوتیک — نسخه نمایشی' : '© 2026 Aryotik — demo build'}</p>
         <div className="flex items-center gap-4">
           <Link href="/terms" className="transition hover:text-zinc-400">
             {isFa ? 'قوانین' : 'Terms'}

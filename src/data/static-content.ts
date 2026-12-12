@@ -64,8 +64,8 @@ export const faqItems: FaqItem[] = [
       en: 'Which payment methods are supported?',
     },
     answer: {
-      fa: 'پرداخت آنلاین از طریق درگاه امن شاپرک و تمام بانک‌های عضو شتاب انجام می‌شود. اطلاعات کارت شما هرگز در ملوتیک ذخیره نمی‌شود.',
-      en: 'Online payment is handled by Shaparak’s secure gateway and any Shetab member bank. Your card details are never stored by Melotik.',
+      fa: 'پرداخت آنلاین از طریق درگاه امن شاپرک و تمام بانک‌های عضو شتاب انجام می‌شود. اطلاعات کارت شما هرگز در آریوتیک ذخیره نمی‌شود.',
+      en: 'Online payment is handled by Shaparak’s secure gateway and any Shetab member bank. Your card details are never stored by Aryotik.',
     },
   },
   {
@@ -134,8 +134,8 @@ export const termsSections = [
   {
     title: {fa: '۱. پذیرش قوانین', en: '1. Acceptance of terms'},
     body: {
-      fa: 'با استفاده از ملوتیک و خرید بلیت از این پلتفرم، این قوانین را می‌پذیرید. ملوتیک یک پلتفرم فروش بلیت است و مسئولیت اجرا، کیفیت و محتوای برنامه بر عهده برگزارکننده است.',
-      en: 'By using Melotik and purchasing a ticket, you accept these terms. Melotik is a ticketing platform; responsibility for the performance, its quality and content rests with the organizer.',
+      fa: 'با استفاده از آریوتیک و خرید بلیت از این پلتفرم، این قوانین را می‌پذیرید. آریوتیک یک پلتفرم فروش بلیت است و مسئولیت اجرا، کیفیت و محتوای برنامه بر عهده برگزارکننده است.',
+      en: 'By using Aryotik and purchasing a ticket, you accept these terms. Aryotik is a ticketing platform; responsibility for the performance, its quality and content rests with the organizer.',
     },
   },
   {
@@ -162,8 +162,8 @@ export const termsSections = [
   {
     title: {fa: '۵. پرداخت و تأیید نهایی', en: '5. Payment and final confirmation'},
     body: {
-      fa: 'خرید تنها زمانی نهایی است که پرداخت از طرف شاپرک تأیید شود و صفحه تأیید ملوتیک نمایش داده شود. رسید بانکی به‌تنهایی دلیل نهایی‌شدن خرید نیست.',
-      en: 'A purchase is final only when Shaparak confirms the payment and Melotik displays the confirmation page. A bank receipt alone does not finalize the purchase.',
+      fa: 'خرید تنها زمانی نهایی است که پرداخت از طرف شاپرک تأیید شود و صفحه تأیید آریوتیک نمایش داده شود. رسید بانکی به‌تنهایی دلیل نهایی‌شدن خرید نیست.',
+      en: 'A purchase is final only when Shaparak confirms the payment and Aryotik displays the confirmation page. A bank receipt alone does not finalize the purchase.',
     },
   },
   {
@@ -176,8 +176,8 @@ export const termsSections = [
   {
     title: {fa: '۷. تغییر یا لغو رویداد', en: '7. Event changes and cancellations'},
     body: {
-      fa: 'در صورت تغییر تاریخ یا لغو رویداد، ملوتیک اطلاع‌رسانی می‌کند و بر اساس سیاست بازگشت وجه اقدام می‌کند. مسئولیت هرگونه خسارت جانبی بر عهده برگزارکننده است.',
-      en: 'If an event is rescheduled or cancelled, Melotik will notify ticket-holders and act according to the refund policy. Responsibility for consequential losses rests with the organizer.',
+      fa: 'در صورت تغییر تاریخ یا لغو رویداد، آریوتیک اطلاع‌رسانی می‌کند و بر اساس سیاست بازگشت وجه اقدام می‌کند. مسئولیت هرگونه خسارت جانبی بر عهده برگزارکننده است.',
+      en: 'If an event is rescheduled or cancelled, Aryotik will notify ticket-holders and act according to the refund policy. Responsibility for consequential losses rests with the organizer.',
     },
   },
   {
@@ -190,8 +190,8 @@ export const termsSections = [
   {
     title: {fa: '۹. مسئولیت و حریم خصوصی', en: '9. Liability and privacy'},
     body: {
-      fa: 'ملوتیک اطلاعات شخصی شما را فقط برای ارائه خدمات بلیت و اطلاع‌رسانی استفاده می‌کند. برای جزئیات بیشتر سیاست حریم خصوصی را مطالعه کنید.',
-      en: 'Melotik uses your personal data only to deliver ticketing services and relevant updates. See the privacy policy for full details.',
+      fa: 'آریوتیک اطلاعات شخصی شما را فقط برای ارائه خدمات بلیت و اطلاع‌رسانی استفاده می‌کند. برای جزئیات بیشتر سیاست حریم خصوصی را مطالعه کنید.',
+      en: 'Aryotik uses your personal data only to deliver ticketing services and relevant updates. See the privacy policy for full details.',
     },
   },
 ];
@@ -235,8 +235,8 @@ export const refundSections = [
   {
     title: {fa: 'فرایند رسیدگی', en: 'How to request help'},
     body: {
-      fa: 'برای هر مشکل پرداخت، با شماره سفارش و کد پیگیری شاپرک با ۰۲۱-۲۶۳۰۳۰۰۰ یا support@melotik.com تماس بگیرید. پاسخگویی از شنبه تا چهارشنبه ۹:۳۰ تا ۱۹ و پنجشنبه تا ۱۴ است.',
-      en: 'For any payment issue, contact 021-26303000 or support@melotik.com with your order number and Shaparak reference. Support is available Saturday–Wednesday 9:30–19:00 and Thursday until 14:00.',
+      fa: 'برای هر مشکل پرداخت، با شماره سفارش و کد پیگیری شاپرک با ۰۲۱-۲۶۳۰۳۰۰۰ یا support@aryotik.com تماس بگیرید. پاسخگویی از شنبه تا چهارشنبه ۹:۳۰ تا ۱۹ و پنجشنبه تا ۱۴ است.',
+      en: 'For any payment issue, contact 021-26303000 or support@aryotik.com with your order number and Shaparak reference. Support is available Saturday–Wednesday 9:30–19:00 and Thursday until 14:00.',
     },
   },
 ];
@@ -244,19 +244,19 @@ export const refundSections = [
 export const contactChannels = [
   {
     id: 'tickets',
-    email: 'support@melotik.com',
+    email: 'support@aryotik.com',
     phone: '021-26303000',
     icon: 'Ticket',
   },
   {
     id: 'partners',
-    email: 'partners@melotik.com',
+    email: 'partners@aryotik.com',
     phone: '021-26303120',
     icon: 'Handshake',
   },
   {
     id: 'press',
-    email: 'press@melotik.com',
+    email: 'press@aryotik.com',
     phone: '021-26303130',
     icon: 'Megaphone',
   },
@@ -298,8 +298,8 @@ export const milestoneData = [
     year: '2021',
     title: {fa: 'شروع در یک اتاق کوچک', en: 'Started in a small room'},
     text: {
-      fa: 'ملوتیک با سه نفر و یک ایده ساده شروع شد: خرید بلیت باید به سادگی خرید یک آهنگ باشد.',
-      en: 'Melotik began with three people and a simple idea: buying a ticket should feel as easy as buying a song.',
+      fa: 'آریوتیک با سه نفر و یک ایده ساده شروع شد: خرید بلیت باید به سادگی خرید یک آهنگ باشد.',
+      en: 'Aryotik began with three people and a simple idea: buying a ticket should feel as easy as buying a song.',
     },
   },
   {
@@ -332,8 +332,8 @@ export const privacySections = [
   {
     title: {fa: 'چه اطلاعاتی جمع می‌کنیم', en: 'What information we collect'},
     body: {
-      fa: 'برای صدور بلیت به نام، شماره موبایل، آدرس ایمیل و نام واقعی شما نیاز داریم. اطلاعات پرداخت مستقیماً در درگاه بانک وارد می‌شود و ملوتیک شماره کارت، CVV2 یا رمز دوم را ذخیره نمی‌کند. داده‌های استفاده از سایت مانند صفحات بازدیدشده و دستگاه شما برای بهبود تجربه و امنیت نگهداری می‌شود.',
-      en: 'To issue personalized tickets we need your name, mobile number and email address. Payment details are entered directly on the bank gateway; Melotik never stores card numbers, CVV2 or dynamic passwords. Usage data such as pages viewed and device type is kept to improve experience and security.',
+      fa: 'برای صدور بلیت به نام، شماره موبایل، آدرس ایمیل و نام واقعی شما نیاز داریم. اطلاعات پرداخت مستقیماً در درگاه بانک وارد می‌شود و آریوتیک شماره کارت، CVV2 یا رمز دوم را ذخیره نمی‌کند. داده‌های استفاده از سایت مانند صفحات بازدیدشده و دستگاه شما برای بهبود تجربه و امنیت نگهداری می‌شود.',
+      en: 'To issue personalized tickets we need your name, mobile number and email address. Payment details are entered directly on the bank gateway; Aryotik never stores card numbers, CVV2 or dynamic passwords. Usage data such as pages viewed and device type is kept to improve experience and security.',
     },
   },
   {
@@ -360,8 +360,8 @@ export const privacySections = [
   {
     title: {fa: 'حقوق شما', en: 'Your rights'},
     body: {
-      fa: 'می‌توانید نسخه‌ای از اطلاعات خود را دریافت کنید، آن را اصلاح کنید یا درخواست حذف بدهید. برای اعمال این حقوق با privacy@melotik.com تماس بگیرید. به درخواست‌ها حداکثر طی ۳۰ روز پاسخ می‌دهیم.',
-      en: 'You can request a copy of your data, correct it or ask for deletion. Contact privacy@melotik.com to exercise these rights. We respond within 30 days.',
+      fa: 'می‌توانید نسخه‌ای از اطلاعات خود را دریافت کنید، آن را اصلاح کنید یا درخواست حذف بدهید. برای اعمال این حقوق با privacy@aryotik.com تماس بگیرید. به درخواست‌ها حداکثر طی ۳۰ روز پاسخ می‌دهیم.',
+      en: 'You can request a copy of your data, correct it or ask for deletion. Contact privacy@aryotik.com to exercise these rights. We respond within 30 days.',
     },
   },
   {
@@ -427,8 +427,8 @@ export const accessibilityPoints = [
   {
     title: {fa: 'وب‌سایت قابل استفاده', en: 'A usable website'},
     body: {
-      fa: 'ملوتیک با هدف انطباق با WCAG 2.2 سطح AA ساخته شده است: پیمایش کامل با صفحه‌کلید، برچسب‌های خوانده‌شده توسط صفحه‌خوان، تمرکز واضح و کنتراست بالا.',
-      en: 'Melotik is built toward WCAG 2.2 AA: full keyboard navigation, screen-reader labels, clear focus states and high contrast.',
+      fa: 'آریوتیک با هدف انطباق با WCAG 2.2 سطح AA ساخته شده است: پیمایش کامل با صفحه‌کلید، برچسب‌های خوانده‌شده توسط صفحه‌خوان، تمرکز واضح و کنتراست بالا.',
+      en: 'Aryotik is built toward WCAG 2.2 AA: full keyboard navigation, screen-reader labels, clear focus states and high contrast.',
     },
   },
   {
@@ -441,8 +441,8 @@ export const accessibilityPoints = [
   {
     title: {fa: 'بازخورد شما', en: 'Your feedback'},
     body: {
-      fa: 'اگر در هر بخشی با مانع دسترسی روبه‌رو شدید، به accessibility@melotik.com بنویسید. بازخورد شما در اولویت بهبود محصول قرار می‌گیرد.',
-      en: 'If you encounter an accessibility barrier anywhere, email accessibility@melotik.com. Your feedback is prioritized in our roadmap.',
+      fa: 'اگر در هر بخشی با مانع دسترسی روبه‌رو شدید، به accessibility@aryotik.com بنویسید. بازخورد شما در اولویت بهبود محصول قرار می‌گیرد.',
+      en: 'If you encounter an accessibility barrier anywhere, email accessibility@aryotik.com. Your feedback is prioritized in our roadmap.',
     },
   },
 ];
